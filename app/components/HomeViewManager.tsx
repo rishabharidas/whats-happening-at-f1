@@ -152,11 +152,15 @@ export default function HomeViewManager({
   const isLive = Boolean(statusData?.isLive && statusData?.activeSession);
   const isSeasonConcluded = phase === "SEASON_CONCLUDED" || Boolean(statusData?.seasonConcluded);
   const nextSeason = statusData?.nextSeasonPreview;
+  const activeSeasonNum = Number(heroStats?.season || now.getFullYear());
+  const isNewYearPreSeason = activeSeasonNum >= 2027 && !heroStats?.wdcLeader;
 
-  // Top 4 Championship Contenders (synchronized with final 2026 standings)
+  // Top 4 Championship Contenders (only use 2026 fallback when still in 2026)
   const topContenders =
     heroStats?.topStandings && heroStats.topStandings.length >= 2
       ? heroStats.topStandings.slice(0, 4)
+      : activeSeasonNum >= 2027
+      ? []
       : [
           {
             position: 1,
@@ -173,7 +177,7 @@ export default function HomeViewManager({
             position: 2,
             fullName: "Max Verstappen",
             driverCode: "VER",
-            driverNumber: "1",
+            driverNumber: "3",
             teamName: "Red Bull Racing",
             teamColour: "#3671C6",
             points: "341",
@@ -195,7 +199,7 @@ export default function HomeViewManager({
             position: 4,
             fullName: "Lando Norris",
             driverCode: "NOR",
-            driverNumber: "4",
+            driverNumber: "1",
             teamName: "McLaren",
             teamColour: "#FF8000",
             points: "286",
@@ -322,15 +326,27 @@ export default function HomeViewManager({
   }
 
   // Driver leader resolution
-  const leaderDriver = heroStats?.wdcLeader || topContenders[0];
-  const runnerUpDriver = topContenders[1];
+  const leaderDriver = heroStats?.wdcLeader || topContenders[0] || null;
+  const runnerUpDriver = topContenders[1] || null;
   const leaderPts = Number(leaderDriver?.points || 0);
   const runnerUpPts = Number(runnerUpDriver?.points || 0);
   const leaderLead = Math.max(0, leaderPts - runnerUpPts);
-  const leaderGivenName = leaderDriver?.fullName ? leaderDriver.fullName.split(" ").slice(0, -1).join(" ") : "Max";
-  const leaderSurname = leaderDriver?.fullName ? leaderDriver.fullName.split(" ").slice(-1)[0] : "VERSTAPPEN";
-  const leaderTeam = leaderDriver?.teamName || "Red Bull Racing";
-  const leaderHex = leaderDriver?.teamColour || "#3671C6";
+  const leaderGivenName = isNewYearPreSeason
+    ? `${activeSeasonNum} Season`
+    : leaderDriver?.fullName
+    ? leaderDriver.fullName.split(" ").slice(0, -1).join(" ")
+    : "Andrea Kimi";
+  const leaderSurname = isNewYearPreSeason
+    ? "PRE-SEASON"
+    : leaderDriver?.fullName
+    ? leaderDriver.fullName.split(" ").slice(-1)[0]
+    : "ANTONELLI";
+  const leaderTeam = isNewYearPreSeason
+    ? "Awaiting Round 1"
+    : leaderDriver?.teamName || "Mercedes";
+  const leaderHex = isNewYearPreSeason
+    ? "#00D2BE"
+    : leaderDriver?.teamColour || "#00D2BE";
 
   // Driver cutout photos
   const leaderPhoto =
@@ -727,10 +743,14 @@ export default function HomeViewManager({
 
               <div className="my-1 max-w-[70%]">
                 <h3 className="text-sm sm:text-base font-black italic uppercase text-white truncate">
-                  {heroStats?.latestWinner?.fullName || "Carlos Sainz"}
+                  {isNewYearPreSeason && !heroStats?.latestWinner
+                    ? "Awaiting Round 1"
+                    : heroStats?.latestWinner?.fullName || "Max Verstappen"}
                 </h3>
                 <p className="text-[10px] sm:text-[11px] font-mono text-zinc-400 truncate mt-0.5">
-                  {heroStats?.latestWinner?.teamName || "Ferrari"} • {heroStats?.latestWinner?.raceName ? heroStats.latestWinner.raceName.replace("Grand Prix", "GP") : "Mexico City GP"}
+                  {isNewYearPreSeason && !heroStats?.latestWinner
+                    ? `${activeSeasonNum} Season • ${featured?.raceName ? featured.raceName.replace("Grand Prix", "GP") : "Bahrain GP"}`
+                    : `${heroStats?.latestWinner?.teamName || "Red Bull Racing"} • ${heroStats?.latestWinner?.raceName ? heroStats.latestWinner.raceName.replace("Grand Prix", "GP") : "Abu Dhabi GP"}`}
                 </p>
               </div>
 
@@ -749,11 +769,11 @@ export default function HomeViewManager({
               >
                 <DriverGraphic
                   headshotUrl={winnerPhoto}
-                  fullName={heroStats?.latestWinner?.fullName || "Carlos Sainz"}
-                  code={heroStats?.latestWinner?.driverCode || "SAI"}
-                  driverNumber={heroStats?.latestWinner?.driverNumber || 55}
-                  teamName={heroStats?.latestWinner?.teamName || "Ferrari"}
-                  teamColour="#E80020"
+                  fullName={heroStats?.latestWinner?.fullName || "Max Verstappen"}
+                  code={heroStats?.latestWinner?.driverCode || "VER"}
+                  driverNumber={heroStats?.latestWinner?.driverNumber || 3}
+                  teamName={heroStats?.latestWinner?.teamName || "Red Bull Racing"}
+                  teamColour={heroStats?.latestWinner?.teamColour || "#3671C6"}
                   variant="winner-tile"
                   className="w-full h-full"
                 />
@@ -770,7 +790,7 @@ export default function HomeViewManager({
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-yellow-300 truncate">
                   {heroStats?.latestWinner?.raceName
                     ? `${heroStats.latestWinner.raceName.replace("Grand Prix", "GP")} Podium`
-                    : "Mexico City GP Podium"}
+                    : "Abu Dhabi GP Podium"}
                 </span>
                 <span className="text-xs text-white/70">&rarr;</span>
               </div>
@@ -802,18 +822,22 @@ export default function HomeViewManager({
                       </div>
                     );
                   })
+                ) : isNewYearPreSeason ? (
+                  <div className="text-xs font-mono text-zinc-400">
+                    Awaiting {activeSeasonNum} Round 1
+                  </div>
                 ) : (
                   <>
                     <div className="flex items-center justify-between gap-1 text-yellow-400 font-bold">
-                      <span className="truncate">1. Sainz</span>
+                      <span className="truncate">1. Verstappen</span>
                       <span className="text-[10px] font-mono text-zinc-400 flex-shrink-0 whitespace-nowrap tabular-nums">25 PTS</span>
                     </div>
                     <div className="flex items-center justify-between gap-1 text-zinc-200">
-                      <span className="truncate">2. Norris</span>
+                      <span className="truncate">2. Piastri</span>
                       <span className="text-[10px] font-mono text-zinc-400 flex-shrink-0 whitespace-nowrap tabular-nums">18 PTS</span>
                     </div>
                     <div className="flex items-center justify-between gap-1 text-zinc-400">
-                      <span className="truncate">3. Leclerc</span>
+                      <span className="truncate">3. Antonelli</span>
                       <span className="text-[10px] font-mono text-zinc-400 flex-shrink-0 whitespace-nowrap tabular-nums">15 PTS</span>
                     </div>
                   </>
@@ -852,17 +876,28 @@ export default function HomeViewManager({
                 <span className="text-xs text-white/70 group-hover:text-white transition-colors">&rarr;</span>
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5 my-1">
-                {topContenders.map((driver) => (
-                  <div key={driver.driverCode} className="p-1.5 rounded-lg bg-zinc-900 border border-white/5 text-center">
-                    <span className="text-[9px] font-mono text-zinc-400 block leading-tight">P{driver.position}</span>
-                    <span className="text-xs font-black italic uppercase text-white block leading-tight">{driver.driverCode}</span>
-                    <span className="text-[10px] font-mono font-bold block leading-tight" style={{ color: driver.teamColour }}>
-                      {driver.points}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              {topContenders.length > 0 ? (
+                <div className="grid grid-cols-4 gap-1.5 my-1">
+                  {topContenders.map((driver) => (
+                    <div key={driver.driverCode} className="p-1.5 rounded-lg bg-zinc-900 border border-white/5 text-center">
+                      <span className="text-[9px] font-mono text-zinc-400 block leading-tight">P{driver.position}</span>
+                      <span className="text-xs font-black italic uppercase text-white block leading-tight">{driver.driverCode}</span>
+                      <span className="text-[10px] font-mono font-bold block leading-tight" style={{ color: driver.teamColour }}>
+                        {driver.points}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="my-1 p-2.5 rounded-xl bg-zinc-900/80 border border-white/5 text-center">
+                  <span className="text-xs font-black italic uppercase text-white block">
+                    {activeSeasonNum} Championship
+                  </span>
+                  <span className="text-[10px] font-mono text-zinc-400 block mt-0.5">
+                    Standings open after Round 1
+                  </span>
+                </div>
+              )}
 
               <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400">
                 <span className="font-bold uppercase tracking-wider text-white">Title Battle</span>
@@ -1178,8 +1213,9 @@ export default function HomeViewManager({
         </main>
 
         {/* ========================================================= */}
-        {/* 2026 KEY MOMENTS & 2027 GRID MOVEMENTS                    */}
+        {/* 2026 KEY MOMENTS & 2027 GRID MOVEMENTS (ONLY IN 2026)     */}
         {/* ========================================================= */}
+        {activeSeasonNum <= 2026 && (
         <section
           aria-label="2026 Season Key Moments and 2027 Grid Movements"
           className="w-full mt-2 flex flex-col gap-4"
@@ -1271,6 +1307,7 @@ export default function HomeViewManager({
             </div>
           </div>
         </section>
+        )}
       </div>
     </div>
   );

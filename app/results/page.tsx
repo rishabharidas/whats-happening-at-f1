@@ -76,6 +76,7 @@ interface EnrichedRace {
 
 async function ResultsContent() {
   const { get } = api();
+  const targetYear = String(new Date().getFullYear());
   let allRaces: Race[] = [];
   const raceWinners: Record<string, {
     name: string;
@@ -90,8 +91,8 @@ async function ResultsContent() {
 
   try {
     const [racesRes, resultsRes, openF1Res] = await Promise.all([
-      get("current.json"),
-      get("current/results/1.json"),
+      get(`${targetYear}.json`),
+      get(`${targetYear}/results/1.json`),
       fetch("https://api.openf1.org/v1/drivers?session_key=latest", {
         next: { revalidate: 60 },
       }).catch(() => null),

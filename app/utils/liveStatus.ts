@@ -238,17 +238,18 @@ const TEAM_COLORS_MAP: Record<string, string> = {
 
 export async function getLiveStatus(): Promise<LiveStatusData> {
   const now = new Date();
+  const targetYear = String(now.getFullYear());
 
   try {
-    // 1. Parallel fetch for calendar, OpenF1 session & drivers, standings, and last race results
+    // 1. Parallel fetch for calendar (scoped to current year), OpenF1 session & drivers, standings, and last race results
     const { get } = api();
     const [openF1SessionRes, jolpicaRes, standingsRes, lastResultRes, driversRes] = await Promise.all([
       fetch("https://api.openf1.org/v1/sessions?session_key=latest", {
         next: { revalidate: 60 },
       }).catch(() => null),
-      get("current.json").catch(() => null),
-      get("current/driverStandings.json").catch(() => null),
-      get("current/last/results.json").catch(() => null),
+      get(`${targetYear}.json`).catch(() => null),
+      get(`${targetYear}/driverStandings.json`).catch(() => null),
+      get(`${targetYear}/last/results.json`).catch(() => null),
       fetch("https://api.openf1.org/v1/drivers?session_key=latest", {
         next: { revalidate: 180 },
       }).catch(() => null),
@@ -277,6 +278,15 @@ export async function getLiveStatus(): Promise<LiveStatusData> {
 
     const getDriverPhoto = (dNum: number | string, fallbackCode?: string): string => {
       const numInt = parseInt(String(dNum), 10);
+      // Prefer matching by 3-letter acronym if provided so number swaps (e.g. #1) never return the wrong driver
+      if (fallbackCode) {
+        const byCode = Object.values(openF1DriversMap).find(
+          (d) => typeof d.name_acronym === "string" && d.name_acronym.toUpperCase() === fallbackCode.toUpperCase()
+        );
+        if (byCode && typeof byCode.headshot_url === "string") {
+          return byCode.headshot_url.replace("1col", "4col");
+        }
+      }
       const opDriver = openF1DriversMap[numInt];
       if (opDriver && typeof opDriver.headshot_url === "string") {
         return opDriver.headshot_url.replace("1col", "4col");
@@ -314,66 +324,71 @@ export async function getLiveStatus(): Promise<LiveStatusData> {
       season = data?.MRData?.RaceTable?.season || season;
     }
 
-    // Fallback: If allRaces is empty, attempt to read 2026 calendar from cache
+    // Fallback: If allRaces is empty for the current year
     if (allRaces.length === 0) {
-      try {
-        const cacheFile = path.join(process.cwd(), ".api-cache.json");
-        if (fs.existsSync(cacheFile)) {
-          const cacheContent = fs.readFileSync(cacheFile, "utf-8");
-          const cacheObj = JSON.parse(cacheContent);
-          const cachedSessionData = cacheObj["https://api.openf1.org/v1/sessions?is_cancelled=false&year=2026"];
-          if (cachedSessionData?.data) {
-            const openF1Sessions: CachedOpenF1Session[] = JSON.parse(cachedSessionData.data);
-            if (Array.isArray(openF1Sessions) && openF1Sessions.length > 0) {
-              const meetingMap = new Map<number, CachedOpenF1Session[]>();
-              openF1Sessions.forEach((s) => {
-                if (!s.meeting_key || s.meeting_key === 1304 || s.meeting_key === 1305) return;
-                if (!meetingMap.has(s.meeting_key)) {
-                  meetingMap.set(s.meeting_key, []);
-                }
-                meetingMap.get(s.meeting_key)!.push(s);
-              });
-
-              let rIdx = 1;
-              meetingMap.forEach((sessions) => {
-                const raceSess = sessions.find((s) => s.session_name === "Race") || sessions[sessions.length - 1];
-                const fp1 = sessions.find((s) => s.session_name === "Practice 1");
-                const fp2 = sessions.find((s) => s.session_name === "Practice 2");
-                const fp3 = sessions.find((s) => s.session_name === "Practice 3");
-                const sq = sessions.find((s) => s.session_name === "Sprint Qualifying");
-                const sprint = sessions.find((s) => s.session_name === "Sprint");
-                const quali = sessions.find((s) => s.session_name === "Qualifying");
-
-                const raceDateObj = new Date(raceSess.date_start);
-                const dateStr = raceDateObj.toISOString().split("T")[0];
-                const timeStr = raceDateObj.toISOString().split("T")[1];
-
-                allRaces.push({
-                  round: String(rIdx++),
-                  raceName: `${raceSess.country_name} Grand Prix`,
-                  date: dateStr,
-                  time: timeStr,
-                  Circuit: {
-                    circuitName: raceSess.circuit_short_name,
-                    Location: {
-                      locality: raceSess.location,
-                      country: raceSess.country_name,
-                    },
-                  },
-                  FirstPractice: fp1 ? { date: fp1.date_start.split("T")[0], time: fp1.date_start.split("T")[1] } : undefined,
-                  SecondPractice: fp2 ? { date: fp2.date_start.split("T")[0], time: fp2.date_start.split("T")[1] } : undefined,
-                  ThirdPractice: fp3 ? { date: fp3.date_start.split("T")[0], time: fp3.date_start.split("T")[1] } : undefined,
-                  SprintQualifying: sq ? { date: sq.date_start.split("T")[0], time: sq.date_start.split("T")[1] } : undefined,
-                  Sprint: sprint ? { date: sprint.date_start.split("T")[0], time: sprint.date_start.split("T")[1] } : undefined,
-                  Qualifying: quali ? { date: quali.date_start.split("T")[0], time: quali.date_start.split("T")[1] } : undefined,
+      if (targetYear === "2027") {
+        allRaces = SEASON_2027_RACES as unknown as JolpicaRace[];
+        season = "2027";
+      } else if (targetYear === "2026") {
+        try {
+          const cacheFile = path.join(process.cwd(), ".api-cache.json");
+          if (fs.existsSync(cacheFile)) {
+            const cacheContent = fs.readFileSync(cacheFile, "utf-8");
+            const cacheObj = JSON.parse(cacheContent);
+            const cachedSessionData = cacheObj["https://api.openf1.org/v1/sessions?is_cancelled=false&year=2026"];
+            if (cachedSessionData?.data) {
+              const openF1Sessions: CachedOpenF1Session[] = JSON.parse(cachedSessionData.data);
+              if (Array.isArray(openF1Sessions) && openF1Sessions.length > 0) {
+                const meetingMap = new Map<number, CachedOpenF1Session[]>();
+                openF1Sessions.forEach((s) => {
+                  if (!s.meeting_key || s.meeting_key === 1304 || s.meeting_key === 1305) return;
+                  if (!meetingMap.has(s.meeting_key)) {
+                    meetingMap.set(s.meeting_key, []);
+                  }
+                  meetingMap.get(s.meeting_key)!.push(s);
                 });
-              });
-              season = "2026";
+
+                let rIdx = 1;
+                meetingMap.forEach((sessions) => {
+                  const raceSess = sessions.find((s) => s.session_name === "Race") || sessions[sessions.length - 1];
+                  const fp1 = sessions.find((s) => s.session_name === "Practice 1");
+                  const fp2 = sessions.find((s) => s.session_name === "Practice 2");
+                  const fp3 = sessions.find((s) => s.session_name === "Practice 3");
+                  const sq = sessions.find((s) => s.session_name === "Sprint Qualifying");
+                  const sprint = sessions.find((s) => s.session_name === "Sprint");
+                  const quali = sessions.find((s) => s.session_name === "Qualifying");
+
+                  const raceDateObj = new Date(raceSess.date_start);
+                  const dateStr = raceDateObj.toISOString().split("T")[0];
+                  const timeStr = raceDateObj.toISOString().split("T")[1];
+
+                  allRaces.push({
+                    round: String(rIdx++),
+                    raceName: `${raceSess.country_name} Grand Prix`,
+                    date: dateStr,
+                    time: timeStr,
+                    Circuit: {
+                      circuitName: raceSess.circuit_short_name,
+                      Location: {
+                        locality: raceSess.location,
+                        country: raceSess.country_name,
+                      },
+                    },
+                    FirstPractice: fp1 ? { date: fp1.date_start.split("T")[0], time: fp1.date_start.split("T")[1] } : undefined,
+                    SecondPractice: fp2 ? { date: fp2.date_start.split("T")[0], time: fp2.date_start.split("T")[1] } : undefined,
+                    ThirdPractice: fp3 ? { date: fp3.date_start.split("T")[0], time: fp3.date_start.split("T")[1] } : undefined,
+                    SprintQualifying: sq ? { date: sq.date_start.split("T")[0], time: sq.date_start.split("T")[1] } : undefined,
+                    Sprint: sprint ? { date: sprint.date_start.split("T")[0], time: sprint.date_start.split("T")[1] } : undefined,
+                    Qualifying: quali ? { date: quali.date_start.split("T")[0], time: quali.date_start.split("T")[1] } : undefined,
+                  });
+                });
+                season = "2026";
+              }
             }
           }
+        } catch {
+          // silent fallback
         }
-      } catch {
-        // silent fallback
       }
     }
 
@@ -467,81 +482,86 @@ export async function getLiveStatus(): Promise<LiveStatusData> {
       }
     }
 
-    // Fallbacks for Standings if API was unreachable (matches real official standings)
-    if (topStandings.length === 0) {
-      topStandings.push(
-        {
-          position: 1,
+    // Only apply 2026 offline fallbacks when we are still in 2026.
+    // In 2027+, leave standings & winner null until Round 1 of the new year finishes.
+    if (targetYear === "2026") {
+      if (topStandings.length === 0) {
+        topStandings.push(
+          {
+            position: 1,
+            fullName: "Andrea Kimi Antonelli",
+            driverCode: "ANT",
+            driverNumber: "12",
+            teamName: "Mercedes",
+            teamColour: "#00D2BE",
+            points: "442",
+            headshotUrl: getDriverPhoto("12", "ANT"),
+          },
+          {
+            position: 2,
+            fullName: "Max Verstappen",
+            driverCode: "VER",
+            driverNumber: "3",
+            teamName: "Red Bull Racing",
+            teamColour: "#3671C6",
+            points: "341",
+            headshotUrl: getDriverPhoto("3", "VER"),
+          },
+          {
+            position: 3,
+            fullName: "George Russell",
+            driverCode: "RUS",
+            driverNumber: "63",
+            teamName: "Mercedes",
+            teamColour: "#00D2BE",
+            points: "292",
+            headshotUrl: getDriverPhoto("63", "RUS"),
+          },
+          {
+            position: 4,
+            fullName: "Lando Norris",
+            driverCode: "NOR",
+            driverNumber: "1",
+            teamName: "McLaren",
+            teamColour: "#FF8000",
+            points: "286",
+            headshotUrl: getDriverPhoto("1", "NOR"),
+          }
+        );
+      }
+      if (!wdcLeader && topStandings[0]) {
+        wdcLeader = {
+          fullName: topStandings[0].fullName,
+          teamName: topStandings[0].teamName,
+          points: topStandings[0].points,
+          driverCode: topStandings[0].driverCode,
+          driverNumber: topStandings[0].driverNumber,
+          headshotUrl: topStandings[0].headshotUrl,
+          teamColour: topStandings[0].teamColour,
+        };
+      }
+
+      // Fallback for Latest Winner (2026 Abu Dhabi Grand Prix Finale, Round 24)
+      if (!latestWinner) {
+        latestWinner = {
           fullName: "Max Verstappen",
+          raceName: "Abu Dhabi Grand Prix",
+          round: "24",
           driverCode: "VER",
-          driverNumber: "1",
+          driverNumber: "3",
           teamName: "Red Bull Racing",
           teamColour: "#3671C6",
-          points: "393",
-          headshotUrl: getDriverPhoto("1", "VER"),
-        },
-        {
-          position: 2,
-          fullName: "Lando Norris",
-          driverCode: "NOR",
-          driverNumber: "4",
-          teamName: "McLaren",
-          teamColour: "#FF8000",
-          points: "331",
-          headshotUrl: getDriverPhoto("4", "NOR"),
-        },
-        {
-          position: 3,
-          fullName: "Charles Leclerc",
-          driverCode: "LEC",
-          driverNumber: "16",
-          teamName: "Ferrari",
-          teamColour: "#E80020",
-          points: "307",
-          headshotUrl: getDriverPhoto("16", "LEC"),
-        },
-        {
-          position: 4,
-          fullName: "Oscar Piastri",
-          driverCode: "PIA",
-          driverNumber: "81",
-          teamName: "McLaren",
-          teamColour: "#FF8000",
-          points: "262",
-          headshotUrl: getDriverPhoto("81", "PIA"),
+          headshotUrl:
+            getDriverPhoto("3", "VER") ||
+            "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/M/MAXVER01_Max_Verstappen/maxver01.png.transform/4col/image.png",
+        };
+        if (lastRacePodium.length === 0) {
+          lastRacePodium.push(
+            { position: 1, code: "VER", fullName: "Max Verstappen", teamColour: "#3671C6" },
+            { position: 2, code: "PIA", fullName: "Oscar Piastri", teamColour: "#FF8000" },
+            { position: 3, code: "ANT", fullName: "Andrea Kimi Antonelli", teamColour: "#00D2BE" }
+          );
         }
-      );
-    }
-    if (!wdcLeader && topStandings[0]) {
-      wdcLeader = {
-        fullName: topStandings[0].fullName,
-        teamName: topStandings[0].teamName,
-        points: topStandings[0].points,
-        driverCode: topStandings[0].driverCode,
-        driverNumber: topStandings[0].driverNumber,
-        headshotUrl: topStandings[0].headshotUrl,
-        teamColour: topStandings[0].teamColour,
-      };
-    }
-
-    // Fallback for Latest Winner (Mexico City Grand Prix, Round 20/18)
-    if (!latestWinner) {
-      latestWinner = {
-        fullName: "Carlos Sainz",
-        raceName: "Mexico City Grand Prix",
-        round: "18",
-        driverCode: "SAI",
-        driverNumber: "55",
-        teamName: "Ferrari",
-        teamColour: "#E80020",
-        headshotUrl: getDriverPhoto("55", "SAI") || "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/C/CARSAI01_Carlos_Sainz/carsai01.png.transform/4col/image.png",
-      };
-      if (lastRacePodium.length === 0) {
-        lastRacePodium.push(
-          { position: 1, code: "SAI", fullName: "Carlos Sainz", teamColour: "#E80020" },
-          { position: 2, code: "NOR", fullName: "Lando Norris", teamColour: "#FF8000" },
-          { position: 3, code: "LEC", fullName: "Charles Leclerc", teamColour: "#E80020" }
-        );
       }
     }
 

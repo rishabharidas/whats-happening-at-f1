@@ -23,8 +23,8 @@ const DRIVER_DIRECTORY: Record<
   { number: number; code: string; team: string; hex: string }
 > = {
   antonelli: { number: 12, code: "ANT", team: "Mercedes", hex: "#00D2BE" },
-  verstappen: { number: 1, code: "VER", team: "Red Bull", hex: "#3671C6" },
-  norris: { number: 4, code: "NOR", team: "McLaren", hex: "#FF8000" },
+  verstappen: { number: 3, code: "VER", team: "Red Bull", hex: "#3671C6" },
+  norris: { number: 1, code: "NOR", team: "McLaren", hex: "#FF8000" },
   leclerc: { number: 16, code: "LEC", team: "Ferrari", hex: "#E80020" },
   sainz: { number: 55, code: "SAI", team: "Williams", hex: "#00A0DE" },
   hamilton: { number: 44, code: "HAM", team: "Ferrari", hex: "#E80020" },

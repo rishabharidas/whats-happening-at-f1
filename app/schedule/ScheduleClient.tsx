@@ -448,23 +448,25 @@ export default function ScheduleClient({
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setSeason("2026");
-              setFilter("all");
-            }}
-            className={`px-4 py-2 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
-              season === "2026"
-                ? "bg-red-600 text-white shadow-lg shadow-red-600/25"
-                : "bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800"
-            }`}
-          >
-            <span>2026 Season</span>
-            <span className="px-1.5 py-0.5 rounded text-[9px] bg-black/30">
-              {all2026Past ? "Concluded" : `${races2026.length} Rounds`}
-            </span>
-          </button>
+          {races2026.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setSeason("2026");
+                setFilter("all");
+              }}
+              className={`px-4 py-2 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
+                season === "2026"
+                  ? "bg-red-600 text-white shadow-lg shadow-red-600/25"
+                  : "bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800"
+              }`}
+            >
+              <span>2026 Season</span>
+              <span className="px-1.5 py-0.5 rounded text-[9px] bg-black/30">
+                {all2026Past ? "Concluded" : `${races2026.length} Rounds`}
+              </span>
+            </button>
+          )}
         </div>
 
         <div className="text-xs font-mono text-zinc-400 flex items-center gap-2 flex-wrap">

@@ -59,12 +59,13 @@ function computeSeasonProgress(
 
 async function StandingsDataView() {
   const { get } = api();
+  const targetYear = String(new Date().getFullYear());
 
-  // Parallel fetch: drivers standings, constructors standings, season calendar, and OpenF1 driver headshots
+  // Parallel fetch scoped to the active calendar year
   const [driversRes, teamsRes, calendarRes, openF1Res] = await Promise.all([
-    get("current/driverStandings.json").catch(() => null),
-    get("current/constructorStandings.json").catch(() => null),
-    get("current.json").catch(() => null),
+    get(`${targetYear}/driverStandings.json`).catch(() => null),
+    get(`${targetYear}/constructorStandings.json`).catch(() => null),
+    get(`${targetYear}.json`).catch(() => null),
     fetch("https://api.openf1.org/v1/drivers?session_key=latest", {
       next: { revalidate: 3600 },
       signal: AbortSignal.timeout(1800),
@@ -94,7 +95,7 @@ async function StandingsDataView() {
     teamsData?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ||
     [];
 
-  const seasonYear = standingsList?.season || calendarData?.MRData?.RaceTable?.season || "2026";
+  const seasonYear = standingsList?.season || calendarData?.MRData?.RaceTable?.season || targetYear;
   const standingsRoundNum = parseInt(standingsList?.round || "0", 10) || 0;
 
   // Derive actual completed rounds from the season calendar dates

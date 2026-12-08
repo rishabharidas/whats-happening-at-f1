@@ -99,14 +99,17 @@ function enrichRaces(
 
 async function ScheduleContent({ requestedSeason }: { requestedSeason?: string }) {
   const { get } = api();
+  const now = new Date();
+  const currentYear = now.getFullYear();
   let races2026Raw: RawRace[] = [];
   let races2027Raw: RawRace[] = [];
   const circuitImages: Record<string, string> = {};
   const raceWinners2026: Record<string, { name: string; code: string; team: string }> = {};
+  const raceWinners2027: Record<string, { name: string; code: string; team: string }> = {};
 
   try {
     const [res2026, res2027] = await Promise.all([
-      get("current.json").catch(() => null),
+      currentYear <= 2026 ? get("2026.json").catch(() => null) : Promise.resolve(null),
       get("2027.json").catch(() => null),
     ]);
 
@@ -145,12 +148,13 @@ async function ScheduleContent({ requestedSeason }: { requestedSeason?: string }
     // silent
   }
 
-  // Fetch all race winners for 2026 season
+  // Fetch race winners for the active year
   try {
-    const resultsRes = await get("current/results.json");
+    const resultsRes = await get(`${currentYear}/results.json`);
     if (resultsRes.ok) {
       const data = await resultsRes.json();
       const races = data?.MRData?.RaceTable?.Races || [];
+      const targetWinners = currentYear >= 2027 ? raceWinners2027 : raceWinners2026;
       races.forEach(
         (r: {
           round: string;
@@ -161,7 +165,7 @@ async function ScheduleContent({ requestedSeason }: { requestedSeason?: string }
         }) => {
           const winner = r.Results?.[0];
           if (winner) {
-            raceWinners2026[r.round] = {
+            targetWinners[r.round] = {
               name: `${winner.Driver.givenName} ${winner.Driver.familyName}`,
               code: winner.Driver.code,
               team: winner.Constructor.name,
@@ -174,15 +178,18 @@ async function ScheduleContent({ requestedSeason }: { requestedSeason?: string }
     // silent
   }
 
-  const now = new Date();
   const enriched2026 = enrichRaces(races2026Raw, circuitImages, raceWinners2026, now);
-  const enriched2027 = enrichRaces(races2027Raw, circuitImages, {}, now);
+  const enriched2027 = enrichRaces(races2027Raw, circuitImages, raceWinners2027, now);
 
   const all2026Past =
-    enriched2026.length === 0 || enriched2026.every((r) => r.status === "past");
+    currentYear >= 2027 ||
+    enriched2026.length === 0 ||
+    enriched2026.every((r) => r.status === "past");
 
   const initialSeason: "2026" | "2027" =
-    requestedSeason === "2026"
+    currentYear >= 2027
+      ? "2027"
+      : requestedSeason === "2026"
       ? "2026"
       : requestedSeason === "2027"
       ? "2027"
