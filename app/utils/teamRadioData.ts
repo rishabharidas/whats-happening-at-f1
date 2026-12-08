@@ -263,7 +263,7 @@ export const CURATED_RADIO_TRANSMISSIONS: RadioTransmission[] = [
     id: "gas-sp-overtake",
     driverNumber: 10,
     driverName: "Pierre Gasly",
-    driverCode: "Alpine",
+    driverCode: "GAS",
     teamName: "Alpine",
     teamColour: "#FF87BC",
     headshotUrl:
@@ -284,8 +284,8 @@ export const CURATED_RADIO_TRANSMISSIONS: RadioTransmission[] = [
     driverNumber: 27,
     driverName: "Nico Hülkenberg",
     driverCode: "HUL",
-    teamName: "Sauber",
-    teamColour: "#52E252",
+    teamName: "Audi",
+    teamColour: "#E00000",
     headshotUrl:
       "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/N/NICHUL01_Nico_Hulkenberg/nichul01.png.transform/2col/image.png",
     speaker: "DRIVER",

@@ -1,78 +1,51 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import api from "@/utils/api";
-import ScheduleClient from "./ScheduleClient";
+import { SEASON_2027_RACES } from "@/utils/season2027";
+import ScheduleClient, { RaceInfo } from "./ScheduleClient";
 import ScheduleSkeleton from "./ScheduleSkeleton";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "2026 Season Schedule | WH@F1",
-  description: "Full 2026 Formula 1 season schedule — all rounds, all sessions. Upcoming races highlighted.",
+  title: "F1 Season Schedule (2026 & 2027) | WH@F1",
+  description:
+    "Full Formula 1 season schedules — 2027 upcoming 24-race calendar with Sprint weekends and 2026 season results.",
 };
 
-async function ScheduleContent() {
-  const { get } = api();
-  let allRaces: any[] = [];
-  let circuitImages: Record<string, string> = {};
-  // round => { name, code, team }
-  let raceWinners: Record<string, { name: string; code: string; team: string }> = {};
+interface RawRace {
+  round: string;
+  raceName: string;
+  date: string;
+  time?: string;
+  isSprint?: boolean;
+  highlightNote?: string;
+  Circuit: {
+    circuitName: string;
+    Location: {
+      locality: string;
+      country: string;
+    };
+  };
+  FirstPractice?: { date: string; time: string };
+  SecondPractice?: { date: string; time: string };
+  ThirdPractice?: { date: string; time: string };
+  SprintShootout?: { date: string; time: string };
+  SprintQualifying?: { date: string; time: string };
+  Sprint?: { date: string; time: string };
+  Qualifying?: { date: string; time: string };
+}
 
-  try {
-    const res = await get("current.json");
-    if (res.ok) {
-      const data = await res.json();
-      allRaces = data?.MRData?.RaceTable?.Races || [];
-    }
-  } catch (error: any) {
-    process.stdout?.write("Error fetching schedule: " + (error?.message || error) + "\n");
-  }
-
-  // Fetch circuit images from OpenF1
-  try {
-    const year = new Date().getFullYear();
-    const meetingsRes = await fetch(`https://api.openf1.org/v1/meetings?year=${year}`, {
-      next: { revalidate: 3600 },
-    });
-    const meetingsData = await meetingsRes.json();
-    if (Array.isArray(meetingsData)) {
-      meetingsData.forEach((m: any) => {
-        if (m.country_name && m.circuit_image) {
-          circuitImages[m.country_name] = m.circuit_image;
-        }
-      });
-    }
-  } catch (e) {
-    // silent
-  }
-
-  // Fetch all race winners for the season in one call
-  try {
-    const resultsRes = await get("current/results.json");
-    if (resultsRes.ok) {
-      const data = await resultsRes.json();
-      const races = data?.MRData?.RaceTable?.Races || [];
-      races.forEach((r: any) => {
-        const winner = r.Results?.[0];
-        if (winner) {
-          raceWinners[r.round] = {
-            name: `${winner.Driver.givenName} ${winner.Driver.familyName}`,
-            code: winner.Driver.code,
-            team: winner.Constructor.name,
-          };
-        }
-      });
-    }
-  } catch (e) {
-    // silent
-  }
-
-  const now = new Date();
-
-  const enrichedRaces = allRaces.map((race: any) => {
+function enrichRaces(
+  rawRaces: RawRace[],
+  circuitImages: Record<string, string>,
+  raceWinners: Record<string, { name: string; code: string; team: string }>,
+  now: Date
+): RaceInfo[] {
+  return rawRaces.map((race) => {
     const sessions: Array<{ name: string; dateStr: string }> = [];
 
-    const pushSession = (name: string, sessionObj: any) => {
+    const pushSession = (name: string, sessionObj?: { date: string; time: string }) => {
       if (sessionObj?.date && sessionObj?.time) {
         sessions.push({ name, dateStr: `${sessionObj.date}T${sessionObj.time}` });
       }
@@ -86,19 +59,16 @@ async function ScheduleContent() {
     pushSession("Sprint", race.Sprint);
     pushSession("Qualifying", race.Qualifying);
 
-    if (race.date && race.time) {
-      sessions.push({ name: "Race", dateStr: `${race.date}T${race.time}` });
+    const timeStr = race.time || "14:00:00Z";
+    if (race.date) {
+      sessions.push({ name: "Race", dateStr: `${race.date}T${timeStr}` });
     }
 
-    sessions.sort(
-      (a, b) => new Date(a.dateStr).getTime() - new Date(b.dateStr).getTime()
-    );
+    sessions.sort((a, b) => new Date(a.dateStr).getTime() - new Date(b.dateStr).getTime());
 
-    const raceDate = new Date(`${race.date}T${race.time}`);
+    const raceDate = new Date(`${race.date}T${timeStr}`);
     const firstSession = sessions[0] ? new Date(sessions[0].dateStr) : null;
-
-    const raceStartTime = raceDate.getTime();
-    const raceEndTime = raceStartTime + (2 * 60 * 60 * 1000); // 2h race window
+    const raceEndTime = raceDate.getTime() + 2 * 60 * 60 * 1000;
 
     let status: "past" | "active" | "upcoming" = "upcoming";
     if (now.getTime() > raceEndTime) {
@@ -116,20 +86,127 @@ async function ScheduleContent() {
       circuitName: race.Circuit.circuitName,
       country: race.Circuit.Location.country,
       locality: race.Circuit.Location.locality,
-      raceDate: `${race.date}T${race.time}`,
+      raceDate: `${race.date}T${timeStr}`,
       sessions,
       status,
       circuitImage,
       winner,
+      isSprint: Boolean(race.isSprint || race.Sprint || race.SprintQualifying),
+      highlightNote: race.highlightNote,
     };
   });
-
-  const highlightIndex = enrichedRaces.findIndex((r) => r.status !== "past");
-
-  return <ScheduleClient races={enrichedRaces} highlightIndex={highlightIndex} />;
 }
 
-export default function SchedulePage() {
+async function ScheduleContent({ requestedSeason }: { requestedSeason?: string }) {
+  const { get } = api();
+  let races2026Raw: RawRace[] = [];
+  let races2027Raw: RawRace[] = [];
+  const circuitImages: Record<string, string> = {};
+  const raceWinners2026: Record<string, { name: string; code: string; team: string }> = {};
+
+  try {
+    const [res2026, res2027] = await Promise.all([
+      get("current.json").catch(() => null),
+      get("2027.json").catch(() => null),
+    ]);
+
+    if (res2026 && res2026.ok) {
+      const data = await res2026.json();
+      races2026Raw = data?.MRData?.RaceTable?.Races || [];
+    }
+    if (res2027 && res2027.ok) {
+      const data27 = await res2027.json();
+      races2027Raw = data27?.MRData?.RaceTable?.Races || [];
+    }
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    process.stdout?.write("Error fetching schedule: " + msg + "\n");
+  }
+
+  // Use curated 2027 24-race calendar when Jolpica hasn't published 2027 yet
+  if (races2027Raw.length === 0) {
+    races2027Raw = SEASON_2027_RACES;
+  }
+
+  // Fetch circuit images from OpenF1
+  try {
+    const meetingsRes = await fetch("https://api.openf1.org/v1/meetings?year=2026", {
+      next: { revalidate: 3600 },
+    });
+    const meetingsData = await meetingsRes.json();
+    if (Array.isArray(meetingsData)) {
+      meetingsData.forEach((m: { country_name?: string; circuit_image?: string }) => {
+        if (m.country_name && m.circuit_image) {
+          circuitImages[m.country_name] = m.circuit_image;
+        }
+      });
+    }
+  } catch {
+    // silent
+  }
+
+  // Fetch all race winners for 2026 season
+  try {
+    const resultsRes = await get("current/results.json");
+    if (resultsRes.ok) {
+      const data = await resultsRes.json();
+      const races = data?.MRData?.RaceTable?.Races || [];
+      races.forEach(
+        (r: {
+          round: string;
+          Results?: Array<{
+            Driver: { givenName: string; familyName: string; code: string };
+            Constructor: { name: string };
+          }>;
+        }) => {
+          const winner = r.Results?.[0];
+          if (winner) {
+            raceWinners2026[r.round] = {
+              name: `${winner.Driver.givenName} ${winner.Driver.familyName}`,
+              code: winner.Driver.code,
+              team: winner.Constructor.name,
+            };
+          }
+        }
+      );
+    }
+  } catch {
+    // silent
+  }
+
+  const now = new Date();
+  const enriched2026 = enrichRaces(races2026Raw, circuitImages, raceWinners2026, now);
+  const enriched2027 = enrichRaces(races2027Raw, circuitImages, {}, now);
+
+  const all2026Past =
+    enriched2026.length === 0 || enriched2026.every((r) => r.status === "past");
+
+  const initialSeason: "2026" | "2027" =
+    requestedSeason === "2026"
+      ? "2026"
+      : requestedSeason === "2027"
+      ? "2027"
+      : all2026Past
+      ? "2027"
+      : "2026";
+
+  return (
+    <ScheduleClient
+      races2026={enriched2026}
+      races2027={enriched2027}
+      initialSeason={initialSeason}
+      all2026Past={all2026Past}
+    />
+  );
+}
+
+export default async function SchedulePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ season?: string }>;
+}) {
+  const resolvedParams = searchParams ? await searchParams : {};
+
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white font-sans">
       {/* Background ambient */}
@@ -139,14 +216,19 @@ export default function SchedulePage() {
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-8 py-20">
         {/* HEADER */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-zinc-800 pb-8 mb-12 gap-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-zinc-800 pb-8 mb-10 gap-4">
           <div>
             <Link
               href="/"
               className="inline-flex items-center gap-2 text-xs font-bold text-zinc-500 uppercase tracking-widest hover:text-white transition-colors mb-4"
             >
               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 12H5M12 5l-7 7 7 7" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2.5}
+                  d="M19 12H5M12 5l-7 7 7 7"
+                />
               </svg>
               Back
             </Link>
@@ -154,27 +236,33 @@ export default function SchedulePage() {
               Season <span className="text-red-600">Schedule</span>
             </h1>
             <p className="text-zinc-500 font-mono text-xs uppercase tracking-widest mt-3">
-              All rounds • All sessions • Local times
+              2027 Next-Season Calendar &bull; 2026 Archive &bull; Local times
             </p>
           </div>
           <div className="flex items-center gap-6 pb-1">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-              <span className="text-xs text-zinc-500 uppercase tracking-widest font-mono">Past</span>
+              <span className="text-xs text-zinc-500 uppercase tracking-widest font-mono">
+                Past
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse" />
-              <span className="text-xs text-red-400 uppercase tracking-widest font-mono">Active / Up Next</span>
+              <span className="text-xs text-red-400 uppercase tracking-widest font-mono">
+                Active / Up Next
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-zinc-400" />
-              <span className="text-xs text-zinc-400 uppercase tracking-widest font-mono">Upcoming</span>
+              <span className="text-xs text-zinc-400 uppercase tracking-widest font-mono">
+                Upcoming
+              </span>
             </div>
           </div>
         </div>
 
         <Suspense fallback={<ScheduleSkeleton />}>
-          <ScheduleContent />
+          <ScheduleContent requestedSeason={resolvedParams?.season} />
         </Suspense>
       </div>
     </div>

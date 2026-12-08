@@ -36,6 +36,7 @@ async function RaceResultsContent({
 
   return (
     <SessionTabs
+      round={round}
       sessions={sessions}
       circuitImage={circuitImage}
       initialSessionId={initialSessionId}

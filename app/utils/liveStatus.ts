@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import api from "./api";
 import { checkSessionTiming } from "./sessionTiming";
+import { SEASON_2027_RACES } from "./season2027";
 
 export type EventPhase =
   | "LIVE_SESSION"
@@ -9,6 +10,7 @@ export type EventPhase =
   | "SESSION_COMPLETED"
   | "BETWEEN_SESSIONS"
   | "OUTSIDE_EVENT_WINDOW"
+  | "SEASON_CONCLUDED"
   | "UNAVAILABLE_OR_STALE"
   | "UNKNOWN_SCHEDULE";
 
@@ -82,9 +84,23 @@ export interface HeroContextStats {
   }>;
 }
 
+export interface NextSeasonPreview {
+  season: string;
+  openerRaceName: string;
+  openerCircuit: string;
+  openerLocation: string;
+  openerCountry: string;
+  openerDate: string;
+  weekendStart: string;
+  totalRounds: number;
+  sprintCount: number;
+}
+
 export interface LiveStatusData {
   phase: EventPhase;
   isLive: boolean;
+  seasonConcluded?: boolean;
+  nextSeasonPreview?: NextSeasonPreview | null;
   serverTime: string;
   isStale: boolean;
   activeSession: {
@@ -732,7 +748,7 @@ export async function getLiveStatus(): Promise<LiveStatusData> {
     }
 
     // 4. Identify Next & Recent Sessions
-    const nextSession = calendarSessions.find((s) => {
+    let nextSession = calendarSessions.find((s) => {
       const timing = checkSessionTiming(s.dateStart, s.sessionName, now);
       return timing.isUpcoming;
     });
@@ -766,7 +782,69 @@ export async function getLiveStatus(): Promise<LiveStatusData> {
       }
     }
 
-    const targetRace = activeRace || nextRace || allRaces[allRaces.length - 1];
+    let seasonConcluded = false;
+    let nextSeasonPreview: NextSeasonPreview | null = null;
+    let targetRace: JolpicaRace | undefined = activeRace || nextRace || allRaces[allRaces.length - 1];
+
+    // If all races of the current season have finished and no next race exists in this year's calendar:
+    const recentEndedHoursAgo = recentSession
+      ? (now.getTime() - checkSessionTiming(recentSession.dateStart, recentSession.sessionName, now).endTime.getTime()) / 3600000
+      : Infinity;
+
+    if (!isLive && !activeRace && !nextRace && allRaces.length > 0 && !nextSession && recentEndedHoursAgo > 4) {
+      seasonConcluded = true;
+      const nextYearNum = Number(season) ? Number(season) + 1 : now.getFullYear() + 1;
+      const nextYearStr = String(nextYearNum);
+
+      let nextSeasonRaces: JolpicaRace[] = [];
+      try {
+        const nextYearRes = await get(`${nextYearStr}.json`).catch(() => null);
+        if (nextYearRes && nextYearRes.ok) {
+          const nextData = await nextYearRes.json();
+          const parsed = nextData?.MRData?.RaceTable?.Races || [];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            nextSeasonRaces = parsed;
+          }
+        }
+      } catch {
+        // silent fallback to curated 2027 calendar
+      }
+
+      if (nextSeasonRaces.length === 0 && nextYearStr === "2027") {
+        nextSeasonRaces = SEASON_2027_RACES as unknown as JolpicaRace[];
+      }
+
+      const opener = nextSeasonRaces[0];
+      if (opener) {
+        targetRace = opener;
+        const openerFp1 = opener.FirstPractice?.date && opener.FirstPractice?.time
+          ? `${opener.FirstPractice.date}T${opener.FirstPractice.time}`
+          : `${opener.date}T10:30:00Z`;
+        const openerRaceStart = opener.time ? `${opener.date}T${opener.time}` : `${opener.date}T15:00:00Z`;
+
+        nextSeasonPreview = {
+          season: nextYearStr,
+          openerRaceName: opener.raceName,
+          openerCircuit: opener.Circuit.circuitName,
+          openerLocation: opener.Circuit.Location.locality,
+          openerCountry: opener.Circuit.Location.country,
+          openerDate: openerRaceStart,
+          weekendStart: openerFp1,
+          totalRounds: nextSeasonRaces.length || 24,
+          sprintCount: nextYearStr === "2027" ? 10 : 6,
+        };
+
+        nextSession = {
+          sessionName: "Practice 1",
+          raceName: opener.raceName,
+          round: opener.round || "1",
+          circuit: opener.Circuit.circuitName,
+          country: opener.Circuit.Location.country,
+          locality: opener.Circuit.Location.locality,
+          dateStart: openerFp1,
+        };
+      }
+    }
 
     const targetRaceSessions: WeekendSession[] = [];
     if (targetRace) {
@@ -802,6 +880,8 @@ export async function getLiveStatus(): Promise<LiveStatusData> {
 
     if (isLive) {
       phase = "LIVE_SESSION";
+    } else if (seasonConcluded) {
+      phase = "SEASON_CONCLUDED";
     } else if (activeRace) {
       if (nextSession && activeCalendarSession) {
         phase = "LIVE_SESSION";
@@ -895,6 +975,8 @@ export async function getLiveStatus(): Promise<LiveStatusData> {
     return {
       phase,
       isLive,
+      seasonConcluded,
+      nextSeasonPreview,
       serverTime: now.toISOString(),
       isStale: false,
       activeSession: isLive
@@ -959,6 +1041,8 @@ export async function getLiveStatus(): Promise<LiveStatusData> {
     return {
       phase: "UNAVAILABLE_OR_STALE",
       isLive: false,
+      seasonConcluded: false,
+      nextSeasonPreview: null,
       serverTime: now.toISOString(),
       isStale: true,
       activeSession: null,

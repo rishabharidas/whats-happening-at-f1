@@ -1,5 +1,24 @@
 import api from "@/utils/api";
 
+async function fetchOpenF1WithRetry(url: string, revalidate = 60, retries = 3): Promise<Response | null> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (attempt > 0) {
+      await new Promise((r) => setTimeout(r, 400 * attempt));
+    }
+    try {
+      const res = await fetch(url, { next: { revalidate } });
+      if (res.status === 429 || res.status >= 500) {
+        if (attempt === retries) return res;
+        continue;
+      }
+      return res;
+    } catch {
+      if (attempt === retries) return null;
+    }
+  }
+  return null;
+}
+
 export interface PracticeResultRow {
   position: number;
   driverNumber: number;
@@ -182,10 +201,11 @@ export async function getWeekendSessions(round: string) {
   const openF1DriversMap: Record<number, any> = {};
 
   try {
-    const meetingsRes = await fetch(`https://api.openf1.org/v1/meetings?year=${seasonYear}`, {
-      next: { revalidate: 3600 },
-    });
-    if (meetingsRes.ok) {
+    const meetingsRes = await fetchOpenF1WithRetry(
+      `https://api.openf1.org/v1/meetings?year=${seasonYear}`,
+      3600
+    );
+    if (meetingsRes && meetingsRes.ok) {
       const meetings = await meetingsRes.json();
       if (Array.isArray(meetings)) {
         // Exclude pre-season testing
@@ -218,19 +238,15 @@ export async function getWeekendSessions(round: string) {
   if (openF1MeetingKey) {
     try {
       const [sessionsRes, driversRes] = await Promise.all([
-        fetch(`https://api.openf1.org/v1/sessions?meeting_key=${openF1MeetingKey}`, {
-          next: { revalidate: 60 },
-        }),
-        fetch(`https://api.openf1.org/v1/drivers?meeting_key=${openF1MeetingKey}`, {
-          next: { revalidate: 3600 },
-        }),
+        fetchOpenF1WithRetry(`https://api.openf1.org/v1/sessions?meeting_key=${openF1MeetingKey}`, 60),
+        fetchOpenF1WithRetry(`https://api.openf1.org/v1/drivers?meeting_key=${openF1MeetingKey}`, 3600),
       ]);
 
-      if (sessionsRes.ok) {
+      if (sessionsRes && sessionsRes.ok) {
         openF1Sessions = await sessionsRes.json();
       }
 
-      if (driversRes.ok) {
+      if (driversRes && driversRes.ok) {
         const driversList = await driversRes.json();
         if (Array.isArray(driversList)) {
           driversList.forEach((d: any) => {
@@ -305,6 +321,7 @@ export async function getWeekendSessions(round: string) {
 
   // 6. Fetch results for each session
   const finalSessions: SessionTabInfo[] = [];
+  let openF1ResultCalls = 0;
 
   for (const s of sessionList) {
     const { id, shortCode, type } = normalizeSessionSlug(s.name);
@@ -363,10 +380,16 @@ export async function getWeekendSessions(round: string) {
       // If not completed yet or type is practice, try OpenF1 session_result
       if (!sessionObj.isCompleted || type === "practice") {
         try {
-          const res = await fetch(`https://api.openf1.org/v1/session_result?session_key=${sKey}`, {
-            next: { revalidate: 60 },
-          });
-          if (res.ok) {
+          // Respect OpenF1's 3 req/sec rate limit across sequential session calls
+          if (openF1ResultCalls > 0) {
+            await new Promise((r) => setTimeout(r, 350));
+          }
+          openF1ResultCalls++;
+          const res = await fetchOpenF1WithRetry(
+            `https://api.openf1.org/v1/session_result?session_key=${sKey}`,
+            60
+          );
+          if (res && res.ok) {
             const rawData = await res.json();
             if (Array.isArray(rawData) && rawData.length > 0) {
               sessionObj.isCompleted = true;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import TeamLogo from "@/components/TeamLogo";
 import { LiveStatusData, EventPhase } from "@/utils/liveStatus";
@@ -19,23 +19,7 @@ export default function LiveTrackStatusClient({
   // Time ticker for countdown
   const [now, setNow] = useState(new Date());
 
-  useEffect(() => {
-    setMounted(true);
-    const interval = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Poll for live data: every 20s if live, or every 60s if not live
-  useEffect(() => {
-    const pollInterval = data?.isLive ? 20000 : 60000;
-    const intervalId = setInterval(() => {
-      fetchLiveStatus();
-    }, pollInterval);
-
-    return () => clearInterval(intervalId);
-  }, [data?.isLive]);
-
-  const fetchLiveStatus = async () => {
+  const fetchLiveStatus = useCallback(async () => {
     try {
       setIsRefreshing(true);
       const res = await fetch("/api/live", { cache: "no-store" });
@@ -51,7 +35,24 @@ export default function LiveTrackStatusClient({
     } finally {
       setIsRefreshing(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+    const interval = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Poll for live data: every 20s if live, or every 60s if not live
+  useEffect(() => {
+    const pollInterval = data?.isLive ? 20000 : 60000;
+    const intervalId = setInterval(() => {
+      fetchLiveStatus();
+    }, pollInterval);
+
+    return () => clearInterval(intervalId);
+  }, [data?.isLive, fetchLiveStatus]);
 
   // Format session date to local user time
   const formatTime = (dateStr?: string) => {
@@ -130,6 +131,11 @@ export default function LiveTrackStatusClient({
               <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
               SESSION CONCLUDED
             </span>
+          ) : phase === "SEASON_CONCLUDED" ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 text-[10px] font-black uppercase tracking-widest rounded-full font-mono">
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+              OFF-SEASON &bull; {data?.heroStats?.season || "2026"} COMPLETE
+            </span>
           ) : phase === "UNAVAILABLE_OR_STALE" ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-950/60 text-amber-400 border border-amber-500/30 text-[10px] font-black uppercase tracking-widest rounded-full font-mono">
               FEED OFFLINE
@@ -171,10 +177,12 @@ export default function LiveTrackStatusClient({
           </button>
 
           <Link
-            href="/schedule"
+            href={phase === "SEASON_CONCLUDED" ? "/schedule?season=2027" : "/schedule"}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white rounded-lg text-xs font-mono transition-colors"
           >
-            <span>Full 2026 Calendar</span>
+            <span>
+              {phase === "SEASON_CONCLUDED" ? "Full 2027 Calendar" : "Full 2026 Calendar"}
+            </span>
             <span aria-hidden="true">&rarr;</span>
           </Link>
         </div>
@@ -361,7 +369,9 @@ export default function LiveTrackStatusClient({
                   <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
                     <span className="text-[10px] font-black uppercase tracking-[0.25em] text-red-500 font-mono flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-red-500" />
-                      {phase === "BETWEEN_SESSIONS"
+                      {phase === "SEASON_CONCLUDED"
+                        ? `${data?.nextSeasonPreview?.season || "2027"} Season Opener • Round 1 of ${data?.nextSeasonPreview?.totalRounds || 24}`
+                        : phase === "BETWEEN_SESSIONS"
                         ? "Active Race Weekend"
                         : phase === "UPCOMING_SESSION"
                           ? "Upcoming Track Session"

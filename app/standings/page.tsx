@@ -33,22 +33,48 @@ const TEAM_COLORS: Record<string, string> = {
   "cadillac f1 team": "FFD700",
 };
 
+function computeSeasonProgress(
+  calendarRaces: Array<{ date?: string; time?: string }>,
+  standingsRoundNum: number
+) {
+  const nowMs = Date.now();
+  const totalRounds = calendarRaces.length > 0 ? calendarRaces.length : 24;
+  const completedByDateCount = calendarRaces.filter((r) => {
+    if (!r.date) return false;
+    const endMs = new Date(`${r.date}T${r.time || "14:00:00Z"}`).getTime() + 2 * 3600 * 1000;
+    return !isNaN(endMs) && endMs < nowMs;
+  }).length;
+
+  const effectiveCompletedRounds = Math.min(
+    totalRounds,
+    Math.max(standingsRoundNum, completedByDateCount)
+  );
+  return {
+    totalRounds,
+    effectiveCompletedRounds,
+    isSeasonConcluded: totalRounds > 0 && effectiveCompletedRounds >= totalRounds,
+    remainingRounds: Math.max(0, totalRounds - effectiveCompletedRounds),
+  };
+}
+
 async function StandingsDataView() {
   const { get } = api();
 
-  // Parallel fetch: drivers standings, constructors standings, and OpenF1 driver headshots
-  const [driversRes, teamsRes, openF1Res] = await Promise.all([
+  // Parallel fetch: drivers standings, constructors standings, season calendar, and OpenF1 driver headshots
+  const [driversRes, teamsRes, calendarRes, openF1Res] = await Promise.all([
     get("current/driverStandings.json").catch(() => null),
     get("current/constructorStandings.json").catch(() => null),
+    get("current.json").catch(() => null),
     fetch("https://api.openf1.org/v1/drivers?session_key=latest", {
       next: { revalidate: 3600 },
       signal: AbortSignal.timeout(1800),
     }).catch(() => null),
   ]);
 
-  const [driversData, teamsData, openF1Data] = await Promise.all([
+  const [driversData, teamsData, calendarData, openF1Data] = await Promise.all([
     driversRes && driversRes.ok ? driversRes.json().catch(() => null) : null,
     teamsRes && teamsRes.ok ? teamsRes.json().catch(() => null) : null,
+    calendarRes && calendarRes.ok ? calendarRes.json().catch(() => null) : null,
     openF1Res && openF1Res.ok ? openF1Res.json().catch(() => null) : null,
   ]);
 
@@ -68,8 +94,18 @@ async function StandingsDataView() {
     teamsData?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ||
     [];
 
-  const seasonYear = standingsList?.season || "2026";
-  const currentRound = standingsList?.round || "17";
+  const seasonYear = standingsList?.season || calendarData?.MRData?.RaceTable?.season || "2026";
+  const standingsRoundNum = parseInt(standingsList?.round || "0", 10) || 0;
+
+  // Derive actual completed rounds from the season calendar dates
+  const calendarRaces: Array<{ date?: string; time?: string }> =
+    calendarData?.MRData?.RaceTable?.Races || [];
+  const {
+    totalRounds,
+    effectiveCompletedRounds,
+    isSeasonConcluded,
+    remainingRounds,
+  } = computeSeasonProgress(calendarRaces, standingsRoundNum);
 
   const driversStandings = driversList.map(
     (driverStanding: {
@@ -130,10 +166,10 @@ async function StandingsDataView() {
           <div className="absolute top-0 right-0 w-24 h-24 bg-red-600/10 blur-2xl rounded-full pointer-events-none" />
           <div className="flex items-center justify-between mb-3">
             <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">
-              Drivers Championship Leader
+              {isSeasonConcluded ? `${seasonYear} World Champion` : "Drivers Championship Leader"}
             </span>
             <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              P1
+              {isSeasonConcluded ? "P1 CHAMPION" : "P1"}
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -176,10 +212,10 @@ async function StandingsDataView() {
           <div className="absolute top-0 right-0 w-24 h-24 bg-cyan-600/10 blur-2xl rounded-full pointer-events-none" />
           <div className="flex items-center justify-between mb-3">
             <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">
-              Constructors Leader
+              {isSeasonConcluded ? "Constructors Champion" : "Constructors Leader"}
             </span>
             <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-              P1 TEAM
+              {isSeasonConcluded ? "P1 CHAMPION" : "P1 TEAM"}
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -224,25 +260,29 @@ async function StandingsDataView() {
             <div className="flex items-baseline justify-between mb-1.5">
               <span className="text-xs font-mono text-zinc-400">Rounds Completed</span>
               <span className="text-sm font-mono font-bold text-white">
-                Round {currentRound} of 24
+                Round {effectiveCompletedRounds} of {totalRounds}
               </span>
             </div>
             <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-red-600 to-amber-500 rounded-full"
                 style={{
-                  width: `${Math.min(100, Math.round((parseInt(currentRound, 10) / 24) * 100))}%`,
+                  width: `${Math.min(100, Math.round((effectiveCompletedRounds / totalRounds) * 100))}%`,
                 }}
               />
             </div>
           </div>
           <div className="mt-3 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs font-mono text-zinc-400">
-            <span>Remaining: {Math.max(0, 24 - parseInt(currentRound, 10))} Grands Prix</span>
+            <span>
+              {isSeasonConcluded
+                ? "Season Concluded • Next: 2027"
+                : `Remaining: ${remainingRounds} Grands Prix`}
+            </span>
             <Link
-              href="/schedule"
+              href={isSeasonConcluded ? "/schedule?season=2027" : "/schedule"}
               className="text-red-400 hover:text-white transition-colors"
             >
-              Calendar &rarr;
+              {isSeasonConcluded ? "2027 Calendar" : "Calendar"} &rarr;
             </Link>
           </div>
         </div>

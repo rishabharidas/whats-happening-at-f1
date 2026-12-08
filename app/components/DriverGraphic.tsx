@@ -26,7 +26,7 @@ const DRIVER_DIRECTORY: Record<
   verstappen: { number: 1, code: "VER", team: "Red Bull", hex: "#3671C6" },
   norris: { number: 4, code: "NOR", team: "McLaren", hex: "#FF8000" },
   leclerc: { number: 16, code: "LEC", team: "Ferrari", hex: "#E80020" },
-  sainz: { number: 55, code: "SAI", team: "Ferrari", hex: "#E80020" },
+  sainz: { number: 55, code: "SAI", team: "Williams", hex: "#00A0DE" },
   hamilton: { number: 44, code: "HAM", team: "Ferrari", hex: "#E80020" },
   russell: { number: 63, code: "RUS", team: "Mercedes", hex: "#00D2BE" },
   piastri: { number: 81, code: "PIA", team: "McLaren", hex: "#FF8000" },
@@ -35,13 +35,14 @@ const DRIVER_DIRECTORY: Record<
   albon: { number: 23, code: "ALB", team: "Williams", hex: "#00A0DE" },
   tsunoda: { number: 22, code: "TSU", team: "Racing Bulls", hex: "#6692FF" },
   stroll: { number: 18, code: "STR", team: "Aston Martin", hex: "#229971" },
-  hulkenberg: { number: 27, code: "HUL", team: "Sauber", hex: "#52E252" },
+  hulkenberg: { number: 27, code: "HUL", team: "Audi", hex: "#E00000" },
   bearman: { number: 87, code: "BEA", team: "Haas", hex: "#B6BABD" },
   lawson: { number: 30, code: "LAW", team: "Racing Bulls", hex: "#6692FF" },
-  bortoleto: { number: 5, code: "BOR", team: "Sauber", hex: "#52E252" },
-  colapinto: { number: 43, code: "COL", team: "Williams", hex: "#00A0DE" },
-  hadjar: { number: 6, code: "HAD", team: "Racing Bulls", hex: "#6692FF" },
-  doohan: { number: 7, code: "DOO", team: "Alpine", hex: "#FF87BC" },
+  bortoleto: { number: 5, code: "BOR", team: "Audi", hex: "#E00000" },
+  colapinto: { number: 43, code: "COL", team: "Alpine", hex: "#FF87BC" },
+  hadjar: { number: 6, code: "HAD", team: "Red Bull", hex: "#3671C6" },
+  lindblad: { number: 37, code: "LIN", team: "Racing Bulls", hex: "#6692FF" },
+  camara: { number: 50, code: "CAM", team: "Haas", hex: "#B6BABD" },
 };
 
 function resolveDriverMeta(name = "", code = "", team = "", num?: string | number) {

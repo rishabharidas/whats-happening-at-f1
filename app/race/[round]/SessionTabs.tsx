@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Podium from "@/components/Podium";
 import TeamLogo from "@/components/TeamLogo";
 import CircuitGraphic from "@/components/CircuitGraphic";
@@ -75,18 +75,26 @@ interface RaceResultEntry {
 }
 
 export default function SessionTabs({
+  round,
   sessions,
   circuitImage,
   initialSessionId,
   driverImages = {},
   qualiPositions = {},
 }: {
+  round: string;
   sessions: SessionTabInfo[];
   circuitImage?: string;
   initialSessionId?: string;
   driverImages?: Record<string, string>;
   qualiPositions?: Record<string, number>;
 }) {
+  const [fetchedOverrides, setFetchedOverrides] = useState<Record<string, SessionTabInfo>>({});
+  const [loadingSessionId, setLoadingSessionId] = useState<string | null>(null);
+  const fetchedIdsRef = useRef<Set<string>>(new Set());
+
+  const sessionsState = sessions.map((s) => fetchedOverrides[s.id] || s);
+
   // Determine default active session:
   // 1. Matched by initialSessionId query
   // 2. Latest completed session (reverse find)
@@ -109,6 +117,49 @@ export default function SessionTabs({
     return () => clearTimeout(timer);
   }, []);
 
+  const fetchSessionIfMissing = useCallback(
+    async (id: string, targetList: SessionTabInfo[]) => {
+      const target = targetList.find((s) => s.id === id);
+      if (!target || target.isCompleted || fetchedIdsRef.current.has(id)) return;
+
+      // Only fetch on-demand if the session start time has already passed
+      const sessionStart = new Date(target.dateStr).getTime();
+      if (!isNaN(sessionStart) && sessionStart > Date.now()) return;
+
+      fetchedIdsRef.current.add(id);
+      setLoadingSessionId(id);
+      try {
+        const res = await fetch(
+          `/api/race/${encodeURIComponent(round)}/session?sessionId=${encodeURIComponent(id)}`,
+          { cache: "no-store" }
+        );
+        if (res.ok) {
+          const data = (await res.json()) as { session?: SessionTabInfo };
+          if (data.session) {
+            setFetchedOverrides((prev) => ({
+              ...prev,
+              [id]: data.session!,
+            }));
+          }
+        }
+      } catch {
+        // silent fallback to scheduled view
+      } finally {
+        setLoadingSessionId((prev) => (prev === id ? null : prev));
+      }
+    },
+    [round]
+  );
+
+  // Check on mount / activeSessionId change if current session is past & missing data
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchSessionIfMissing(activeSessionId, sessionsState);
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSessionId, round]);
+
   const handleSelectSession = (id: string) => {
     setActiveSessionId(id);
     if (typeof window !== "undefined") {
@@ -116,9 +167,10 @@ export default function SessionTabs({
       url.searchParams.set("session", id);
       window.history.replaceState(null, "", url.toString());
     }
+    void fetchSessionIfMissing(id, sessionsState);
   };
 
-  const activeSession = sessions.find((s) => s.id === activeSessionId) || sessions[0];
+  const activeSession = sessionsState.find((s) => s.id === activeSessionId) || sessionsState[0];
 
   if (!activeSession) {
     return (
@@ -585,7 +637,7 @@ export default function SessionTabs({
       {/* ── SESSION SELECTION TABS ── */}
       <div className="border-b border-zinc-800/80 pb-3">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-          {sessions.map((session) => {
+          {sessionsState.map((session) => {
             const isActive = session.id === activeSessionId;
             const isDone = session.isCompleted;
 
@@ -641,7 +693,16 @@ export default function SessionTabs({
 
       {/* ── SESSION VIEW CONTENT ── */}
       <div>
-        {activeSession.isCompleted ? (
+        {loadingSessionId === activeSession.id ? (
+          <div className="flex flex-col gap-6 animate-pulse py-4">
+            <div className="h-56 rounded-3xl bg-zinc-900/40 border border-zinc-800 flex items-center justify-center">
+              <span className="text-xs font-mono uppercase tracking-widest text-zinc-400">
+                Fetching {activeSession.name} Classification...
+              </span>
+            </div>
+            <div className="h-72 rounded-2xl bg-zinc-900/40 border border-zinc-800" />
+          </div>
+        ) : activeSession.isCompleted ? (
           activeSession.type === "practice" ? (
             <PracticeClassification
               results={activeSession.practiceResults || []}

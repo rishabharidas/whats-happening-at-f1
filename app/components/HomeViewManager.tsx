@@ -8,6 +8,7 @@ import CircuitGraphic from "@/components/CircuitGraphic";
 import DriverGraphic from "@/components/DriverGraphic";
 import { LiveStatusData, EventPhase } from "@/utils/liveStatus";
 import { checkSessionTiming } from "@/utils/sessionTiming";
+import { SEASON_2026_KEY_MOMENTS, SEASON_2027_MOVEMENTS } from "@/utils/season2027";
 
 interface NewsItem {
   title: string;
@@ -149,55 +150,57 @@ export default function HomeViewManager({
   const nextSession = statusData?.nextSession;
   const phase: EventPhase = statusData?.phase || "OUTSIDE_EVENT_WINDOW";
   const isLive = Boolean(statusData?.isLive && statusData?.activeSession);
+  const isSeasonConcluded = phase === "SEASON_CONCLUDED" || Boolean(statusData?.seasonConcluded);
+  const nextSeason = statusData?.nextSeasonPreview;
 
-  // Top 4 Championship Contenders (synchronized with /standings)
+  // Top 4 Championship Contenders (synchronized with final 2026 standings)
   const topContenders =
     heroStats?.topStandings && heroStats.topStandings.length >= 2
       ? heroStats.topStandings.slice(0, 4)
       : [
           {
             position: 1,
+            fullName: "Andrea Kimi Antonelli",
+            driverCode: "ANT",
+            driverNumber: "12",
+            teamName: "Mercedes",
+            teamColour: "#00D2BE",
+            points: "442",
+            headshotUrl:
+              "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/A/ANDANT01_Andrea%20Kimi_Antonelli/andant01.png.transform/4col/image.png",
+          },
+          {
+            position: 2,
             fullName: "Max Verstappen",
             driverCode: "VER",
             driverNumber: "1",
             teamName: "Red Bull Racing",
             teamColour: "#3671C6",
-            points: "393",
+            points: "341",
             headshotUrl:
               "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/M/MAXVER01_Max_Verstappen/maxver01.png.transform/4col/image.png",
           },
           {
-            position: 2,
+            position: 3,
+            fullName: "George Russell",
+            driverCode: "RUS",
+            driverNumber: "63",
+            teamName: "Mercedes",
+            teamColour: "#00D2BE",
+            points: "292",
+            headshotUrl:
+              "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/G/GEORUS01_George_Russell/georus01.png.transform/4col/image.png",
+          },
+          {
+            position: 4,
             fullName: "Lando Norris",
             driverCode: "NOR",
             driverNumber: "4",
             teamName: "McLaren",
             teamColour: "#FF8000",
-            points: "331",
+            points: "286",
             headshotUrl:
               "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/L/LANNOR01_Lando_Norris/lannor01.png.transform/4col/image.png",
-          },
-          {
-            position: 3,
-            fullName: "Charles Leclerc",
-            driverCode: "LEC",
-            driverNumber: "16",
-            teamName: "Ferrari",
-            teamColour: "#E80020",
-            points: "307",
-            headshotUrl:
-              "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/C/CHALEC01_Charles_Leclerc/chalec01.png.transform/4col/image.png",
-          },
-          {
-            position: 4,
-            fullName: "Oscar Piastri",
-            driverCode: "PIA",
-            driverNumber: "81",
-            teamName: "McLaren",
-            teamColour: "#FF8000",
-            points: "262",
-            headshotUrl:
-              "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/O/OSCPIA01_Oscar_Piastri/oscpia01.png.transform/4col/image.png",
           },
         ];
 
@@ -257,6 +260,14 @@ export default function HomeViewManager({
     statusIndicatorDot = "bg-white animate-ping";
     statusHeadline = statusData?.activeSession?.sessionName || "Active Session";
     statusSubtext = `${statusData?.activeSession?.raceName || "Grand Prix"} • Live Timing`;
+  } else if (isSeasonConcluded) {
+    statusBadgeLabel = "OFF-SEASON";
+    statusBadgeColor = "text-cyan-300 bg-cyan-950/60 border-cyan-600/50";
+    statusIndicatorDot = "bg-cyan-400";
+    statusHeadline = `${heroStats?.season || "2026"} Season Concluded`;
+    statusSubtext = nextSeason
+      ? `Next: ${nextSeason.season} ${nextSeason.openerRaceName.replace("Grand Prix", "GP")}`
+      : "Next: 2027 Bahrain GP (Mar 14)";
   } else if (nextTiming?.isOngoing && !hasTelemetry) {
     // Session is running on clock, but no telemetry received yet
     statusBadgeLabel = "NO DATA RECEIVED";
@@ -328,7 +339,7 @@ export default function HomeViewManager({
 
   const winnerPhoto =
     heroStats?.latestWinner?.headshotUrl ||
-    "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/C/CARSAI01_Carlos_Sainz/carsai01.png.transform/4col/image.png";
+    "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/M/MAXVER01_Max_Verstappen/maxver01.png.transform/4col/image.png";
 
   // Staggered cascade entrance on mount
   useEffect(() => {
@@ -350,9 +361,9 @@ export default function HomeViewManager({
   }, [mounted]);
 
   // Clean news headlines
-  const headlineA = newsArticles[0]?.title || "Mercedes confirm new floor upgrade package for Austin";
+  const headlineA = newsArticles[0]?.title || "Antonelli seals historic 2026 World Championship for Mercedes";
   const sourceA = newsArticles[0]?.source?.name || "Formula 1";
-  const headlineB = newsArticles[1]?.title || "Sainz seals commanding victory in Mexico City Grand Prix";
+  const headlineB = newsArticles[1]?.title || "Verstappen wins Abu Dhabi finale as Red Bull edge McLaren by 1 point";
   const sourceB = newsArticles[1]?.source?.name || "Autosport";
 
   // Dynamic Context-Aware Header Badge
@@ -364,6 +375,10 @@ export default function HomeViewManager({
     headerBadgeText = "LIVE";
     headerBadgeStyle = "bg-red-600/90 border-red-500 text-white shadow-sm shadow-red-600/30";
     headerDotStyle = "bg-white animate-ping";
+  } else if (isSeasonConcluded) {
+    headerBadgeText = "OFF-SEASON";
+    headerBadgeStyle = "bg-cyan-950/60 border-cyan-600/40 text-cyan-300";
+    headerDotStyle = "bg-cyan-400";
   } else if (nextTiming?.isOngoing) {
     headerBadgeText = "ON TRACK";
     headerBadgeStyle = "bg-amber-950/60 border-amber-600/40 text-amber-400";
@@ -412,7 +427,9 @@ export default function HomeViewManager({
 
           <div className="flex items-center gap-2 text-xs font-mono text-zinc-300">
             <span className="text-[10px] sm:text-xs text-zinc-400">
-              Round {featured?.round || "20"} • {featured?.raceName ? featured.raceName.replace("Grand Prix", "GP") : "São Paulo GP"}
+              {isSeasonConcluded
+                ? `${heroStats?.season || "2026"} Complete • Next: ${nextSeason?.season || "2027"} ${nextSeason?.openerRaceName?.replace("Grand Prix", "GP") || "Bahrain GP"}`
+                : `Round ${featured?.round || "20"} • ${featured?.raceName ? featured.raceName.replace("Grand Prix", "GP") : "São Paulo GP"}`}
             </span>
             <span
               className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-bold ${headerBadgeStyle}`}
@@ -445,7 +462,7 @@ export default function HomeViewManager({
             >
               <div className="flex items-center justify-between">
                 <span className="text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest text-cyan-200">
-                  P1 Leader
+                  {isSeasonConcluded ? `${heroStats?.season || "2026"} World Champion` : "P1 Leader"}
                 </span>
                 <span className="text-xs text-white/70 group-hover:text-white transition-colors">&rarr;</span>
               </div>
@@ -527,7 +544,7 @@ export default function HomeViewManager({
           {/* TILE 2: NEXT GRAND PRIX & COUNTDOWN                     */}
           {/* ------------------------------------------------------- */}
           <Link
-            href="/schedule"
+            href={isSeasonConcluded ? "/schedule?season=2027" : "/schedule"}
             onMouseEnter={() => handleTileEnter("nextGp")}
             onMouseLeave={() => handleTileLeave("nextGp")}
             className="metro-tile group col-span-2 md:col-span-5 relative rounded-2xl bg-[#121318] hover:bg-[#161820] border border-white/10 hover:border-red-600/60 shadow-lg overflow-hidden min-h-[210px] sm:min-h-[260px] transition-all duration-200 ease-out hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.98] cursor-pointer"
@@ -540,7 +557,7 @@ export default function HomeViewManager({
             >
               <div className="flex items-center justify-between">
                 <span className="text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest text-red-400">
-                  Next Grand Prix
+                  {isSeasonConcluded ? `${nextSeason?.season || "2027"} Season Opener` : "Next Grand Prix"}
                 </span>
                 <span className="text-xs text-white/70 group-hover:text-white transition-colors">&rarr;</span>
               </div>
@@ -584,20 +601,22 @@ export default function HomeViewManager({
             >
               <div className="flex items-center justify-between">
                 <span className="text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest text-red-400">
-                  2026 Race Calendar
+                  {isSeasonConcluded ? `${nextSeason?.season || "2027"} Race Calendar` : "2026 Race Calendar"}
                 </span>
                 <span className="text-xs text-white/70">&rarr;</span>
               </div>
 
               <div className="my-auto">
                 <span className="text-xs font-mono text-zinc-400 block mb-1">
-                  Round {featured?.round || "19"} of 24 • Nov 6 - 8
+                  {isSeasonConcluded
+                    ? `Round 1 of ${nextSeason?.totalRounds || 24} • ${nextSeason?.sprintCount || 10} Sprint Weekends`
+                    : `Round ${featured?.round || "20"} of ${heroStats?.totalRounds || 24}`}
                 </span>
                 <h3 className="text-lg sm:text-xl font-black italic uppercase text-white">
-                  {featured?.circuit || "Autódromo José Carlos Pace"}
+                  {featured?.circuit || "Bahrain International Circuit"}
                 </h3>
                 <p className="text-xs sm:text-sm text-zinc-300 mt-1">
-                  {featured?.location || "São Paulo, Brazil"} • 71 Laps • 4.309 km track
+                  {featured?.location || "Sakhir"}, {featured?.country || "Bahrain"}
                 </p>
               </div>
 
@@ -701,7 +720,7 @@ export default function HomeViewManager({
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-yellow-400">
-                  P1 Winner
+                  {isSeasonConcluded ? "Finale Winner" : "P1 Winner"}
                 </span>
                 <span className="text-xs text-white/70 group-hover:text-white transition-colors">&rarr;</span>
               </div>
@@ -1131,10 +1150,10 @@ export default function HomeViewManager({
                 Standings
               </Link>
               <Link
-                href="/schedule"
+                href="/schedule?season=2027"
                 className="px-3 py-1 rounded-full text-[11px] font-mono font-medium bg-zinc-900 border border-zinc-700/80 hover:border-yellow-500/80 text-zinc-300 hover:text-white transition-colors"
               >
-                Calendar
+                2027 Calendar
               </Link>
               <Link
                 href="/live"
@@ -1149,14 +1168,109 @@ export default function HomeViewManager({
                 Results
               </Link>
               <Link
-                href="/explore"
+                href="/explore/radio"
                 className="px-3 py-1 rounded-full text-[11px] font-mono font-medium bg-zinc-900 border border-zinc-700/80 hover:border-purple-500/80 text-zinc-300 hover:text-white transition-colors"
               >
-                Audio Hub
+                Team Radio
               </Link>
             </div>
           </div>
         </main>
+
+        {/* ========================================================= */}
+        {/* 2026 KEY MOMENTS & 2027 GRID MOVEMENTS                    */}
+        {/* ========================================================= */}
+        <section
+          aria-label="2026 Season Key Moments and 2027 Grid Movements"
+          className="w-full mt-2 flex flex-col gap-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+            <div className="flex items-center gap-2.5">
+              <div className="h-5 w-1 bg-red-600 rounded-full" />
+              <h2 className="text-base sm:text-lg font-black italic uppercase tracking-tight text-white">
+                2026 Season <span className="text-red-500">Key Moments</span> &amp; 2027 Grid
+              </h2>
+            </div>
+            <Link
+              href="/schedule?season=2027"
+              className="text-[11px] font-mono font-bold uppercase tracking-wider text-red-400 hover:text-red-300 transition-colors"
+            >
+              2027 24-Race Calendar &rarr;
+            </Link>
+          </div>
+
+          {/* 4 Key Moments Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {SEASON_2026_KEY_MOMENTS.map((moment) => (
+              <div
+                key={moment.id}
+                className="rounded-2xl bg-[#121318] border border-white/10 p-4 flex flex-col justify-between gap-2.5 hover:border-white/20 transition-colors"
+                style={{ borderLeftWidth: "3px", borderLeftColor: moment.accentHex }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="text-[9px] font-mono font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-white/5"
+                    style={{ color: moment.accentHex }}
+                  >
+                    {moment.tag}
+                  </span>
+                  <span className="text-[10px] font-mono text-zinc-500 truncate">
+                    {moment.roundOrDate}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="text-sm font-black italic uppercase text-white leading-snug">
+                    {moment.title}
+                  </h3>
+                  <p className="text-[11px] text-zinc-400 mt-1.5 leading-relaxed">
+                    {moment.summary}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* 2027 Driver Market Movements Strip */}
+          <div className="rounded-2xl bg-[#121318] border border-white/10 p-4 flex flex-col gap-3">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-400">
+                2027 Silly Season &amp; Driver Movements
+              </span>
+              <span className="text-[10px] font-mono text-zinc-500">
+                10 of 11 Constructors Retained Lineups
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {SEASON_2027_MOVEMENTS.map((move) => (
+                <div
+                  key={move.id}
+                  className="rounded-xl bg-zinc-900/60 border border-zinc-800/80 p-3 flex flex-col gap-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white uppercase tracking-tight">
+                      {move.driverName}
+                    </span>
+                    <span
+                      className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase ${
+                        move.status === "JOINING"
+                          ? "bg-emerald-950/70 text-emerald-400 border border-emerald-600/40"
+                          : move.status === "DEPARTING"
+                          ? "bg-red-950/70 text-red-400 border border-red-600/40"
+                          : "bg-cyan-950/70 text-cyan-300 border border-cyan-600/40"
+                      }`}
+                    >
+                      {move.status}
+                    </span>
+                  </div>
+                  <div className="text-[10px] font-mono text-zinc-400">
+                    {move.fromTeam} &rarr; <span className="text-zinc-200">{move.toTeam}</span>
+                  </div>
+                  <p className="text-[11px] text-zinc-400 mt-0.5 leading-snug">{move.note}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );

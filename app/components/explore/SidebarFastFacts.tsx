@@ -9,7 +9,7 @@ const PADDOCK_FAST_FACTS = [
     color: "from-red-600 to-orange-500",
   },
   {
-    number: "105",
+    number: "106",
     title: "Grand Prix Wins",
     holder: "Lewis Hamilton",
     desc: "The record holder for the highest number of individual race victories.",

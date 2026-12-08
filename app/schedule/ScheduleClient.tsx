@@ -6,8 +6,8 @@ import TeamLogo from "@/components/TeamLogo";
 import CircuitGraphic from "@/components/CircuitGraphic";
 import { checkSessionTiming } from "@/utils/sessionTiming";
 
-type SessionInfo = { name: string; dateStr: string };
-type RaceInfo = {
+export type SessionInfo = { name: string; dateStr: string };
+export type RaceInfo = {
   round: string;
   raceName: string;
   circuitName: string;
@@ -18,6 +18,8 @@ type RaceInfo = {
   status: "past" | "active" | "upcoming";
   circuitImage: string;
   winner: { name: string; code: string; team: string } | null;
+  isSprint?: boolean;
+  highlightNote?: string;
 };
 
 function formatDate(dateStr: string, mounted: boolean) {
@@ -111,7 +113,7 @@ function RaceCard({
           {/* Race info */}
           <div className="flex-1 px-3 sm:px-6 py-4 sm:py-5 flex items-center gap-2 sm:gap-4 min-w-0">
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-3 mb-1">
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
                 {ongoingSession ? (
                   <span className="px-2.5 py-0.5 text-[9px] font-black uppercase bg-red-600 text-white rounded tracking-widest flex items-center gap-1.5 shadow-lg shadow-red-600/30 animate-pulse">
                     <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
@@ -123,8 +125,18 @@ function RaceCard({
                   </span>
                 ) : null}
                 {isCurrentWeekend && !isActive && !ongoingSession && (
-                  <span className="px-2 py-0.5 text-[9px] font-black uppercase bg-zinc-800 text-zinc-300 rounded tracking-widest">
+                  <span className="px-2 py-0.5 text-[9px] font-black uppercase bg-red-600/20 border border-red-500/40 text-red-400 rounded tracking-widest">
                     Up Next
+                  </span>
+                )}
+                {race.isSprint && (
+                  <span className="px-2 py-0.5 text-[9px] font-mono font-bold uppercase bg-purple-950/70 border border-purple-500/40 text-purple-300 rounded tracking-widest">
+                    Sprint
+                  </span>
+                )}
+                {race.highlightNote && (
+                  <span className="px-2 py-0.5 text-[9px] font-mono font-bold uppercase bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 rounded tracking-widest">
+                    {race.highlightNote}
                   </span>
                 )}
               </div>
@@ -362,14 +374,19 @@ function RaceCard({
 }
 
 export default function ScheduleClient({
-  races,
-  highlightIndex,
+  races2026,
+  races2027,
+  initialSeason,
+  all2026Past,
 }: {
-  races: RaceInfo[];
-  highlightIndex: number;
+  races2026: RaceInfo[];
+  races2027: RaceInfo[];
+  initialSeason: "2026" | "2027";
+  all2026Past: boolean;
 }) {
   const [mounted, setMounted] = useState(false);
-  const [filter, setFilter] = useState<"all" | "upcoming" | "past">("all");
+  const [season, setSeason] = useState<"2026" | "2027">(initialSeason);
+  const [filter, setFilter] = useState<"all" | "upcoming" | "sprint" | "past">("all");
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -378,6 +395,9 @@ export default function ScheduleClient({
     const interval = setInterval(() => setNow(new Date()), 15000);
     return () => clearInterval(interval);
   }, []);
+
+  const races = season === "2027" ? races2027 : races2026;
+  const highlightIndex = races.findIndex((r) => r.status !== "past");
 
   // Compute the single globally next session across all races
   let globalNextSessionDateStr: string | null = null;
@@ -399,15 +419,72 @@ export default function ScheduleClient({
   const filtered = races.filter((r) => {
     if (filter === "upcoming") return r.status !== "past";
     if (filter === "past") return r.status === "past";
+    if (filter === "sprint") return Boolean(r.isSprint);
     return true;
   });
 
+  const sprintCount = races.filter((r) => r.isSprint).length;
+
   return (
     <div className="flex flex-col gap-6 w-full max-w-full overflow-x-hidden">
+      {/* Season Switcher Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#121318] border border-zinc-800">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSeason("2027");
+              setFilter("all");
+            }}
+            className={`px-4 py-2 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
+              season === "2027"
+                ? "bg-red-600 text-white shadow-lg shadow-red-600/25"
+                : "bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800"
+            }`}
+          >
+            <span>2027 Season</span>
+            <span className="px-1.5 py-0.5 rounded text-[9px] bg-black/30">
+              {races2027.length} Rounds
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSeason("2026");
+              setFilter("all");
+            }}
+            className={`px-4 py-2 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
+              season === "2026"
+                ? "bg-red-600 text-white shadow-lg shadow-red-600/25"
+                : "bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800"
+            }`}
+          >
+            <span>2026 Season</span>
+            <span className="px-1.5 py-0.5 rounded text-[9px] bg-black/30">
+              {all2026Past ? "Concluded" : `${races2026.length} Rounds`}
+            </span>
+          </button>
+        </div>
+
+        <div className="text-xs font-mono text-zinc-400 flex items-center gap-2 flex-wrap">
+          {season === "2027" ? (
+            <>
+              <span className="px-2 py-0.5 rounded bg-purple-950/60 border border-purple-500/30 text-purple-300 text-[10px] font-bold">
+                {sprintCount} SPRINT WEEKENDS
+              </span>
+              <span>Portimão, Istanbul Park &amp; Madrid debut</span>
+            </>
+          ) : (
+            <span>2026 Official Results &amp; Race Winners Archive</span>
+          )}
+        </div>
+      </div>
+
       {/* Filter pills */}
       <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-between">
-        <div className="flex items-center gap-2">
-          {(["all", "upcoming", "past"] as const).map((f) => (
+        <div className="flex items-center gap-2 flex-wrap">
+          {(["all", "upcoming", "sprint", "past"] as const).map((f) => (
             <button
               key={f}
               id={`schedule-filter-${f}`}
@@ -428,21 +505,27 @@ export default function ScheduleClient({
       </div>
 
       {/* Race cards */}
-      <div className="flex flex-col gap-4">
-        {filtered.map((race) => {
-          const originalIdx = races.indexOf(race);
-          return (
-            <RaceCard
-              key={race.round}
-              race={race}
-              isHighlighted={originalIdx === highlightIndex}
-              mounted={mounted}
-              globalNextSessionDateStr={globalNextSessionDateStr}
-              now={now}
-            />
-          );
-        })}
-      </div>
+      {filtered.length === 0 ? (
+        <div className="p-10 rounded-2xl bg-zinc-900/40 border border-zinc-800 text-center font-mono text-xs text-zinc-400">
+          No races match this filter in the {season} calendar.
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {filtered.map((race) => {
+            const originalIdx = races.indexOf(race);
+            return (
+              <RaceCard
+                key={`${season}-${race.round}`}
+                race={race}
+                isHighlighted={originalIdx === highlightIndex}
+                mounted={mounted}
+                globalNextSessionDateStr={globalNextSessionDateStr}
+                now={now}
+              />
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
