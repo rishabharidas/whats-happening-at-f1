@@ -160,8 +160,8 @@ export default function HomeViewManager({
     heroStats?.topStandings && heroStats.topStandings.length >= 2
       ? heroStats.topStandings.slice(0, 4)
       : activeSeasonNum >= 2027
-      ? []
-      : [
+        ? []
+        : [
           {
             position: 1,
             fullName: "Andrea Kimi Antonelli",
@@ -243,13 +243,13 @@ export default function HomeViewManager({
     statusData?.recentSession &&
     featured?.raceName &&
     (statusData.recentSession.raceName.toLowerCase().includes(featured.location?.toLowerCase() || "") ||
-     (featured.country && statusData.recentSession.country && featured.country.toLowerCase().includes(statusData.recentSession.country.toLowerCase())) ||
-     statusData.recentSession.raceName === featured.raceName)
+      (featured.country && statusData.recentSession.country && featured.country.toLowerCase().includes(statusData.recentSession.country.toLowerCase())) ||
+      statusData.recentSession.raceName === featured.raceName)
   );
 
   const isRecentFresh =
     Boolean(recentTiming?.isPast &&
-    (now.getTime() - recentTiming.endTime.getTime()) <= 4 * 3600 * 1000);
+      (now.getTime() - recentTiming.endTime.getTime()) <= 4 * 3600 * 1000);
 
   // Status badge config
   let statusBadgeLabel = "SCHEDULED";
@@ -334,13 +334,13 @@ export default function HomeViewManager({
   const leaderGivenName = isNewYearPreSeason
     ? `${activeSeasonNum} Season`
     : leaderDriver?.fullName
-    ? leaderDriver.fullName.split(" ").slice(0, -1).join(" ")
-    : "Andrea Kimi";
+      ? leaderDriver.fullName.split(" ").slice(0, -1).join(" ")
+      : "Andrea Kimi";
   const leaderSurname = isNewYearPreSeason
     ? "PRE-SEASON"
     : leaderDriver?.fullName
-    ? leaderDriver.fullName.split(" ").slice(-1)[0]
-    : "ANTONELLI";
+      ? leaderDriver.fullName.split(" ").slice(-1)[0]
+      : "ANTONELLI";
   const leaderTeam = isNewYearPreSeason
     ? "Awaiting Round 1"
     : leaderDriver?.teamName || "Mercedes";
@@ -472,9 +472,8 @@ export default function HomeViewManager({
           >
             {/* Face 1: Cutout & Name */}
             <div
-              className={`absolute inset-0 p-4 sm:p-6 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.wdc ? "-translate-y-full" : "translate-y-0"
-              }`}
+              className={`absolute inset-0 p-4 sm:p-6 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.wdc ? "-translate-y-full" : "translate-y-0"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest text-cyan-200">
@@ -526,9 +525,8 @@ export default function HomeViewManager({
 
             {/* Face 2: What It Is (Clean Shutter Face) */}
             <div
-              className={`absolute inset-0 p-4 sm:p-6 bg-[#042826] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.wdc ? "translate-y-0" : "translate-y-full"
-              }`}
+              className={`absolute inset-0 p-4 sm:p-6 bg-[#042826] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.wdc ? "translate-y-0" : "translate-y-full"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest text-cyan-300">
@@ -567,9 +565,8 @@ export default function HomeViewManager({
           >
             {/* Face 1: Circuit Graphic & Timer */}
             <div
-              className={`absolute inset-0 p-4 sm:p-6 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.nextGp ? "-translate-y-full" : "translate-y-0"
-              }`}
+              className={`absolute inset-0 p-4 sm:p-6 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.nextGp ? "-translate-y-full" : "translate-y-0"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest text-red-400">
@@ -611,9 +608,8 @@ export default function HomeViewManager({
 
             {/* Face 2: What It Is (Calendar Details) */}
             <div
-              className={`absolute inset-0 p-4 sm:p-6 bg-[#1a0c0e] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.nextGp ? "translate-y-0" : "translate-y-full"
-              }`}
+              className={`absolute inset-0 p-4 sm:p-6 bg-[#1a0c0e] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.nextGp ? "translate-y-0" : "translate-y-full"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest text-red-400">
@@ -654,9 +650,8 @@ export default function HomeViewManager({
           >
             {/* Face 1: Session Status */}
             <div
-              className={`absolute inset-0 p-3 sm:p-4 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.liveCenter ? "-translate-y-full" : "translate-y-0"
-              }`}
+              className={`absolute inset-0 p-3 sm:p-4 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.liveCenter ? "-translate-y-full" : "translate-y-0"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className={`inline-flex items-center gap-1.5 text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded border ${statusBadgeColor}`}>
@@ -683,9 +678,8 @@ export default function HomeViewManager({
 
             {/* Face 2: What It Is (Telemetry Heat & Weather) */}
             <div
-              className={`absolute inset-0 p-3 sm:p-4 bg-[#180e10] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.liveCenter ? "translate-y-0" : "translate-y-full"
-              }`}
+              className={`absolute inset-0 p-3 sm:p-4 bg-[#180e10] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.liveCenter ? "translate-y-0" : "translate-y-full"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-red-300">
@@ -699,8 +693,8 @@ export default function HomeViewManager({
                   {statusData?.weather?.trackTemp != null
                     ? `${statusData.weather.trackTemp.toFixed(1)}°C`
                     : hasTelemetry
-                    ? "34.2°C"
-                    : "NO DATA"}
+                      ? "34.2°C"
+                      : "NO DATA"}
                 </div>
                 <p className="text-[10px] sm:text-[11px] font-mono text-zinc-300 mt-1 truncate">
                   {hasTelemetry
@@ -730,9 +724,8 @@ export default function HomeViewManager({
           >
             {/* Face 1: Winner Name & Team */}
             <div
-              className={`absolute inset-0 p-3 sm:p-4 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.winner ? "-translate-y-full" : "translate-y-0"
-              }`}
+              className={`absolute inset-0 p-3 sm:p-4 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.winner ? "-translate-y-full" : "translate-y-0"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-yellow-400">
@@ -782,9 +775,8 @@ export default function HomeViewManager({
 
             {/* Face 2: What It Is (Podium Results) */}
             <div
-              className={`absolute inset-0 p-3 sm:p-4 bg-[#18150a] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.winner ? "translate-y-0" : "translate-y-full"
-              }`}
+              className={`absolute inset-0 p-3 sm:p-4 bg-[#18150a] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.winner ? "translate-y-0" : "translate-y-full"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-yellow-300 truncate">
@@ -805,13 +797,12 @@ export default function HomeViewManager({
                     return (
                       <div
                         key={podium.position}
-                        className={`flex items-center justify-between gap-1 ${
-                          podium.position === 1
+                        className={`flex items-center justify-between gap-1 ${podium.position === 1
                             ? "text-yellow-400 font-bold"
                             : podium.position === 2
-                            ? "text-zinc-200"
-                            : "text-zinc-400"
-                        }`}
+                              ? "text-zinc-200"
+                              : "text-zinc-400"
+                          }`}
                       >
                         <span className="truncate">
                           {podium.position}. {surname}
@@ -865,9 +856,8 @@ export default function HomeViewManager({
           >
             {/* Face 1: 4 Contender Points */}
             <div
-              className={`absolute inset-0 p-4 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.duel ? "-translate-y-full" : "translate-y-0"
-              }`}
+              className={`absolute inset-0 p-4 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.duel ? "-translate-y-full" : "translate-y-0"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-cyan-400">
@@ -907,9 +897,8 @@ export default function HomeViewManager({
 
             {/* Face 2: What It Is (Championship Gap) */}
             <div
-              className={`absolute inset-0 p-4 bg-[#0a161c] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.duel ? "translate-y-0" : "translate-y-full"
-              }`}
+              className={`absolute inset-0 p-4 bg-[#0a161c] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.duel ? "translate-y-0" : "translate-y-full"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-cyan-300">
@@ -931,25 +920,23 @@ export default function HomeViewManager({
                   return (
                     <div
                       key={driver.driverCode}
-                      className={`flex items-center justify-between ${
-                        idx === 0
+                      className={`flex items-center justify-between ${idx === 0
                           ? "text-white font-bold"
                           : idx === 1
-                          ? "text-zinc-200"
-                          : "text-zinc-400"
-                      }`}
+                            ? "text-zinc-200"
+                            : "text-zinc-400"
+                        }`}
                     >
                       <span className="truncate">
                         P{driver.position} {surname}
                       </span>
                       <span
-                        className={`tabular-nums ${
-                          idx === 0
+                        className={`tabular-nums ${idx === 0
                             ? "text-cyan-400 font-bold"
                             : idx === 1
-                            ? "text-amber-300"
-                            : "text-zinc-400"
-                        }`}
+                              ? "text-amber-300"
+                              : "text-zinc-400"
+                          }`}
                       >
                         {gapString}
                       </span>
@@ -976,9 +963,8 @@ export default function HomeViewManager({
           >
             {/* Face 1: Headline A */}
             <div
-              className={`absolute inset-0 p-4 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.news ? "-translate-y-full" : "translate-y-0"
-              }`}
+              className={`absolute inset-0 p-4 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.news ? "-translate-y-full" : "translate-y-0"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-zinc-400">
@@ -1001,9 +987,8 @@ export default function HomeViewManager({
 
             {/* Face 2: Headline B */}
             <div
-              className={`absolute inset-0 p-4 bg-[#14151a] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.news ? "translate-y-0" : "translate-y-full"
-              }`}
+              className={`absolute inset-0 p-4 bg-[#14151a] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.news ? "translate-y-0" : "translate-y-full"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-zinc-400">
@@ -1037,9 +1022,8 @@ export default function HomeViewManager({
           >
             {/* Face 1: Soundwave & Quote */}
             <div
-              className={`absolute inset-0 p-3 sm:p-4 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.radio ? "-translate-y-full" : "translate-y-0"
-              }`}
+              className={`absolute inset-0 p-3 sm:p-4 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.radio ? "-translate-y-full" : "translate-y-0"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-red-500">
@@ -1069,9 +1053,8 @@ export default function HomeViewManager({
 
             {/* Face 2: What It Is (Audio Vault) */}
             <div
-              className={`absolute inset-0 p-3 sm:p-4 bg-[#180a0c] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.radio ? "translate-y-0" : "translate-y-full"
-              }`}
+              className={`absolute inset-0 p-3 sm:p-4 bg-[#180a0c] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.radio ? "translate-y-0" : "translate-y-full"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-red-300">
@@ -1109,9 +1092,8 @@ export default function HomeViewManager({
           >
             {/* Face 1: Term */}
             <div
-              className={`absolute inset-0 p-3 sm:p-4 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.lexicon ? "-translate-y-full" : "translate-y-0"
-              }`}
+              className={`absolute inset-0 p-3 sm:p-4 flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.lexicon ? "-translate-y-full" : "translate-y-0"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-cyan-400">
@@ -1137,9 +1119,8 @@ export default function HomeViewManager({
 
             {/* Face 2: What It Is (Aero Concept) */}
             <div
-              className={`absolute inset-0 p-3 sm:p-4 bg-[#0a181d] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                shutteredTiles.lexicon ? "translate-y-0" : "translate-y-full"
-              }`}
+              className={`absolute inset-0 p-3 sm:p-4 bg-[#0a181d] flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${shutteredTiles.lexicon ? "translate-y-0" : "translate-y-full"
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-cyan-300">
@@ -1216,97 +1197,96 @@ export default function HomeViewManager({
         {/* 2026 KEY MOMENTS & 2027 GRID MOVEMENTS (ONLY IN 2026)     */}
         {/* ========================================================= */}
         {activeSeasonNum <= 2026 && (
-        <section
-          aria-label="2026 Season Key Moments and 2027 Grid Movements"
-          className="w-full mt-2 flex flex-col gap-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-            <div className="flex items-center gap-2.5">
-              <div className="h-5 w-1 bg-red-600 rounded-full" />
-              <h2 className="text-base sm:text-lg font-black italic uppercase tracking-tight text-white">
-                2026 Season <span className="text-red-500">Key Moments</span> &amp; 2027 Grid
-              </h2>
-            </div>
-            <Link
-              href="/schedule?season=2027"
-              className="text-[11px] font-mono font-bold uppercase tracking-wider text-red-400 hover:text-red-300 transition-colors"
-            >
-              2027 24-Race Calendar &rarr;
-            </Link>
-          </div>
-
-          {/* 4 Key Moments Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {SEASON_2026_KEY_MOMENTS.map((moment) => (
-              <div
-                key={moment.id}
-                className="rounded-2xl bg-[#121318] border border-white/10 p-4 flex flex-col justify-between gap-2.5 hover:border-white/20 transition-colors"
-                style={{ borderLeftWidth: "3px", borderLeftColor: moment.accentHex }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="text-[9px] font-mono font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-white/5"
-                    style={{ color: moment.accentHex }}
-                  >
-                    {moment.tag}
-                  </span>
-                  <span className="text-[10px] font-mono text-zinc-500 truncate">
-                    {moment.roundOrDate}
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-sm font-black italic uppercase text-white leading-snug">
-                    {moment.title}
-                  </h3>
-                  <p className="text-[11px] text-zinc-400 mt-1.5 leading-relaxed">
-                    {moment.summary}
-                  </p>
-                </div>
+          <section
+            aria-label="2026 Season Key Moments and 2027 Grid Movements"
+            className="w-full mt-2 flex flex-col gap-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+              <div className="flex items-center gap-2.5">
+                <div className="h-5 w-1 bg-red-600 rounded-full" />
+                <h2 className="text-base sm:text-lg font-black italic uppercase tracking-tight text-white">
+                  2026 Season <span className="text-red-500">Key Moments</span> &amp; 2027 Grid
+                </h2>
               </div>
-            ))}
-          </div>
-
-          {/* 2027 Driver Market Movements Strip */}
-          <div className="rounded-2xl bg-[#121318] border border-white/10 p-4 flex flex-col gap-3">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-400">
-                2027 Silly Season &amp; Driver Movements
-              </span>
-              <span className="text-[10px] font-mono text-zinc-500">
-                10 of 11 Constructors Retained Lineups
-              </span>
+              <Link
+                href="/schedule?season=2027"
+                className="text-[11px] font-mono font-bold uppercase tracking-wider text-red-400 hover:text-red-300 transition-colors"
+              >
+                2027 24-Race Calendar &rarr;
+              </Link>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {SEASON_2027_MOVEMENTS.map((move) => (
+
+            {/* 4 Key Moments Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {SEASON_2026_KEY_MOMENTS.map((moment) => (
                 <div
-                  key={move.id}
-                  className="rounded-xl bg-zinc-900/60 border border-zinc-800/80 p-3 flex flex-col gap-1"
+                  key={moment.id}
+                  className="rounded-2xl bg-[#121318] border border-white/10 p-4 flex flex-col justify-between gap-2.5 hover:border-white/20 transition-colors"
+                  style={{ borderLeftWidth: "3px", borderLeftColor: moment.accentHex }}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-white uppercase tracking-tight">
-                      {move.driverName}
-                    </span>
                     <span
-                      className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase ${
-                        move.status === "JOINING"
-                          ? "bg-emerald-950/70 text-emerald-400 border border-emerald-600/40"
-                          : move.status === "DEPARTING"
-                          ? "bg-red-950/70 text-red-400 border border-red-600/40"
-                          : "bg-cyan-950/70 text-cyan-300 border border-cyan-600/40"
-                      }`}
+                      className="text-[9px] font-mono font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-white/5"
+                      style={{ color: moment.accentHex }}
                     >
-                      {move.status}
+                      {moment.tag}
+                    </span>
+                    <span className="text-[10px] font-mono text-zinc-500 truncate">
+                      {moment.roundOrDate}
                     </span>
                   </div>
-                  <div className="text-[10px] font-mono text-zinc-400">
-                    {move.fromTeam} &rarr; <span className="text-zinc-200">{move.toTeam}</span>
+                  <div>
+                    <h3 className="text-sm font-black italic uppercase text-white leading-snug">
+                      {moment.title}
+                    </h3>
+                    <p className="text-[11px] text-zinc-400 mt-1.5 leading-relaxed">
+                      {moment.summary}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-zinc-400 mt-0.5 leading-snug">{move.note}</p>
                 </div>
               ))}
             </div>
-          </div>
-        </section>
+
+            {/* 2027 Driver Market Movements Strip */}
+            <div className="rounded-2xl bg-[#121318] border border-white/10 p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-400">
+                  2027 Silly Season &amp; Driver Movements
+                </span>
+                <span className="text-[10px] font-mono text-zinc-500">
+                  10 of 11 Constructors Retained Lineups
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {SEASON_2027_MOVEMENTS.map((move) => (
+                  <div
+                    key={move.id}
+                    className="rounded-xl bg-zinc-900/60 border border-zinc-800/80 p-3 flex flex-col gap-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-white uppercase tracking-tight">
+                        {move.driverName}
+                      </span>
+                      <span
+                        className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase ${move.status === "JOINING"
+                            ? "bg-emerald-950/70 text-emerald-400 border border-emerald-600/40"
+                            : move.status === "DEPARTING"
+                              ? "bg-red-950/70 text-red-400 border border-red-600/40"
+                              : "bg-cyan-950/70 text-cyan-300 border border-cyan-600/40"
+                          }`}
+                      >
+                        {move.status}
+                      </span>
+                    </div>
+                    <div className="text-[10px] font-mono text-zinc-400">
+                      {move.fromTeam} &rarr; <span className="text-zinc-200">{move.toTeam}</span>
+                    </div>
+                    <p className="text-[11px] text-zinc-400 mt-0.5 leading-snug">{move.note}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
         )}
       </div>
     </div>

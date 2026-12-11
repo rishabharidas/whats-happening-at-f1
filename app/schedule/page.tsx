@@ -135,6 +135,7 @@ async function ScheduleContent({ requestedSeason }: { requestedSeason?: string }
   try {
     const meetingsRes = await fetch("https://api.openf1.org/v1/meetings?year=2026", {
       next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(2500),
     });
     const meetingsData = await meetingsRes.json();
     if (Array.isArray(meetingsData)) {
@@ -148,9 +149,9 @@ async function ScheduleContent({ requestedSeason }: { requestedSeason?: string }
     // silent
   }
 
-  // Fetch race winners for the active year
+  // Fetch all race winners for the active year (results/1.json returns P1 of every round in one call)
   try {
-    const resultsRes = await get(`${currentYear}/results.json`);
+    const resultsRes = await get(`${currentYear}/results/1.json`);
     if (resultsRes.ok) {
       const data = await resultsRes.json();
       const races = data?.MRData?.RaceTable?.Races || [];

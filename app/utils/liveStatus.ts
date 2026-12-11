@@ -541,12 +541,12 @@ export async function getLiveStatus(): Promise<LiveStatusData> {
         };
       }
 
-      // Fallback for Latest Winner (2026 Abu Dhabi Grand Prix Finale, Round 24)
+      // Fallback for Latest Winner (2026 Abu Dhabi Grand Prix Finale, Round 23)
       if (!latestWinner) {
         latestWinner = {
           fullName: "Max Verstappen",
           raceName: "Abu Dhabi Grand Prix",
-          round: "24",
+          round: "23",
           driverCode: "VER",
           driverNumber: "3",
           teamName: "Red Bull Racing",

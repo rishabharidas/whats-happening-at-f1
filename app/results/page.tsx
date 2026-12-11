@@ -95,6 +95,7 @@ async function ResultsContent() {
       get(`${targetYear}/results/1.json`),
       fetch("https://api.openf1.org/v1/drivers?session_key=latest", {
         next: { revalidate: 60 },
+        signal: AbortSignal.timeout(2500),
       }).catch(() => null),
     ]);
 
@@ -164,6 +165,7 @@ async function ResultsContent() {
 }
 
 export default function ResultsPage() {
+  const displayYear = new Date().getFullYear();
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white font-sans">
       {/* Background ambient */}
@@ -188,7 +190,7 @@ export default function ResultsPage() {
               Race <span className="text-red-600">Winners</span>
             </h1>
             <p className="text-zinc-500 font-mono text-xs uppercase tracking-widest mt-3">
-              2026 Season results • Podium finishers • Grand Prix detailed statistics
+              {displayYear} Season results • Podium finishers • Grand Prix detailed statistics
             </p>
           </div>
         </div>
